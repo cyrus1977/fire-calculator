@@ -4,9 +4,9 @@ Een webpagina om mee te spelen met FIRE (*Financial Independence, Retire Early*)
 
 **[Open de calculator](https://cyrus1977.github.io/fire-calculator/)**
 
-De calculator rekent met de Nederlandse situatie: AOW, werkgeverspensioen en box 3.
+De calculator rekent met de Nederlandse situatie: AOW, werkgeverspensioen, box 3 en het IKB-spaarverlof van de CAO Rijk.
 
-Alles draait in je browser. Je ingevulde bedragen worden alleen in je eigen browser bewaard.
+Alles draait in je browser. Je ingevulde bedragen worden alleen in je eigen browser bewaard. Met **Opslaan als bestand** bewaar je je invoer als `.json`-bestand (op iPhone en iPad via het deelmenu, bijvoorbeeld **Bewaar in Bestanden**); met **Bestand inlezen** ga je later verder waar je was.
 
 ## Gebruiken
 
@@ -32,6 +32,7 @@ en ga naar <http://localhost:8766>. De rekentests staan in `tests.html`.
 - Per jaar: tijdens het sparen eerst box 3 over het vermogen, dan rendement, plus de inleg (gemiddeld een half jaar rendement). Na het stoppen gaan aan het begin van elk jaar de opname (uitgaven min AOW en pensioen) en box 3 eraf, daarna rendement.
 - Box 3 is een vast percentage van het vermogen boven de vrijstelling (standaard 36% × 6% = 2,16%).
 - Het benodigde vermogen wordt gezocht met bisectie: het kleinste bedrag waarbij er op de eindleeftijd niets tekort is.
+- IKB-spaarverlof: je saldo plus de uren die je elk jaar spaart (94 voor wie in 1973 t/m 1977 geboren is), tot maximaal 3.600 uur bij 36 uur per week (naar rato bij deeltijd). Het verlof begint op je stopleeftijd; zolang het duurt loopt je salaris door, dus haal je niets uit je vermogen en leg je niets in.
 - Het rendement is elk jaar gelijk; volgordeprisico (een slechte beurs vlak na het stoppen) zit er niet in.
 
 > Dit is een rekenmodel, geen financieel advies.
