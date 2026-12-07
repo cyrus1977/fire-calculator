@@ -1,4 +1,5 @@
-/* Lettertype: Atkinson Hyperlegible Next (Braille Institute, OFL), lokaal zodat de pagina niets bij derden ophaalt. */
+/* Atkinson Hyperlegible Next (Braille Institute, OFL) staat nog klaar, maar de zakelijke stijl gebruikt het systeemlettertype:
+   gewone nullen en kolomcijfers, en niets op te halen. */
 @font-face { font-family: 'Atkinson Hyperlegible Next'; font-style: normal; font-weight: 200 800; font-display: swap;
   src: url(fonts/atkinson-next-latin.woff2) format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
@@ -11,19 +12,19 @@
    werken (dennengroen), spaarverlof (oker), leven van je vermogen (leisteen), AOW en pensioen (pruim). */
 :root {
   --bg: #f3f4f6; --card: #ffffff; --sheet: #ffffff; --text: #1f2328; --muted: #5f6670; --line: #e0e3e7;
-  --accent: #2f6b55; --accent-soft: #e9f0ec; --series-b: #858b93;
-  --werk: #2f6b55; --verlof: #a8701a; --overbrugging: #45679a; --aow: #7b4f7c;
+  --accent: #264d80; --accent-soft: #e8eef6; --series-b: #858b93;
+  --werk: #264d80; --verlof: #c08a26; --overbrugging: #5aa0e0; --aow: #187d68;
   --good: #2c7a4b; --good-soft: #e6f2ea; --warn: #a3560c; --warn-soft: #faefe2; --field: #eceef1;
   --radius: 10px;
-  --font: 'Atkinson Hyperlegible Next', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
-  --serif: Charter, 'Bitstream Charter', 'Iowan Old Style', Georgia, serif;
+  --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --serif: var(--font);
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #161719; --card: #1f2023; --sheet: #1f2023; --text: #e9eaec; --muted: #a0a4aa; --line: #303237;
-    --accent: #7cc0a2; --accent-soft: #233029; --series-b: #9a9ea5;
-    --werk: #6fb595; --verlof: #dba54f; --overbrugging: #8eaedd; --aow: #c497c3;
+    --accent: #8db4ea; --accent-soft: #1f2a38; --series-b: #9a9ea5;
+    --werk: #8db4ea; --verlof: #d9a440; --overbrugging: #3f7fd0; --aow: #3fb39c;
     --good: #6cc792; --good-soft: #1c2a21; --warn: #eaa75a; --warn-soft: #2e2418; --field: #2b2d31;
     color-scheme: dark;
   }
@@ -191,13 +192,13 @@ td.warn { color: var(--warn); }
 @media print {
   @page {
     size: A4; margin: 16mm 17mm 18mm;
-    @bottom-left { content: "FIRE-berekening"; font: 8pt Charter, Georgia, serif; color: #5f6670; }
-    @bottom-right { content: "pagina " counter(page) " van " counter(pages); font: 8pt Charter, Georgia, serif; color: #5f6670; }
+    @bottom-left { content: "FIRE-berekening"; font: 8pt -apple-system, 'Helvetica Neue', Arial, sans-serif; color: #5f6670; }
+    @bottom-right { content: "pagina " counter(page) " van " counter(pages); font: 8pt -apple-system, 'Helvetica Neue', Arial, sans-serif; color: #5f6670; }
   }
   :root {
     --bg: #fff; --card: #fff; --sheet: #fff; --text: #1f2328; --muted: #5f6670; --line: #dcdfe3;
-    --accent: #2f6b55; --accent-soft: #e9f0ec; --series-b: #858b93;
-    --werk: #2f6b55; --verlof: #a8701a; --overbrugging: #45679a; --aow: #7b4f7c;
+    --accent: #264d80; --accent-soft: #e8eef6; --series-b: #858b93;
+    --werk: #264d80; --verlof: #c08a26; --overbrugging: #5aa0e0; --aow: #187d68;
     --good: #2c7a4b; --warn: #a3560c;
     color-scheme: light;
   }
@@ -336,11 +337,12 @@ td.good, td.warn { font-family: var(--font); }
 
 @media screen {
   /* Kop: de vier fasekleuren als merkteken boven de titel */
-  .top { padding-top: calc(env(safe-area-inset-top) + 36px); }
-  .top h1 { font-size: clamp(32px, 4.2vw, 46px); letter-spacing: -0.02em; }
-  .top h1::before { content: ""; display: block; width: 76px; height: 6px; border-radius: 3px; margin-bottom: 16px;
-    background: linear-gradient(90deg, var(--werk) 0 34%, var(--verlof) 34% 46%, var(--overbrugging) 46% 74%, var(--aow) 74%); }
-  .lead { font-size: 17px; margin-bottom: 28px; }
+  html { overflow-x: clip; }
+  .top { position: relative; padding-top: calc(env(safe-area-inset-top) + 18px); padding-bottom: 16px; margin-bottom: 24px;
+    display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 20px; }
+  .top::before { content: ""; position: absolute; inset: 0 -100vmax; z-index: -1; background: var(--card); border-bottom: 1px solid var(--line); }
+  .top h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; margin: 0; padding-left: 14px; border-left: 4px solid var(--accent); line-height: 1.1; }
+  .lead { font-size: 15px; margin: 0; max-width: none; }
 
   .inputs { border-radius: 16px; box-shadow: var(--schaduw); }
   .card { border-radius: 14px; box-shadow: var(--schaduw); padding: 18px 20px; }
@@ -441,3 +443,43 @@ td.good, td.warn { font-family: var(--font); }
   .ml-namen b { font-size: 13pt; }
   .pil { padding: 0; background: none !important; }
 }
+
+/* ---------- Zakelijk ----------
+   Eén schreefloos lettertype met kolomcijfers, marine als hoofdkleur, kleine afrondingen,
+   dunne randen in plaats van schaduw. */
+:root { --schaduw: 0 1px 2px rgba(20, 22, 26, .04); }
+@media (prefers-color-scheme: dark) { :root { --schaduw: none; } }
+@media screen {
+  .inputs, .card, .tiles { border-radius: 10px; }
+  .levenslijn { border-radius: 10px 10px 0 0; }
+  .tiles .card { border-radius: 0; }
+  .groep h2 { font-size: 17px; letter-spacing: -0.005em; }
+  .groep h2::before { width: 10px; height: 10px; border-radius: 2px; }
+  .groep h3 { font-size: 15px; }
+  .num { font-weight: 600; font-size: 19px; }
+  .num-wrap { border-radius: 4px 4px 0 0; }
+  .keuze { font-weight: 600; font-size: 17px; }
+  .ll-fase { border-radius: 2px; }
+  .ll-leeftijd { font-size: 16px; }
+  .results .card h2 { font-size: 17px; letter-spacing: -0.005em; }
+  .hero-label { font-size: 15px; font-weight: 600; }
+  .hero-num { font-weight: 700; font-size: clamp(40px, 5vw, 56px); letter-spacing: -0.03em; }
+  .tile-num { font-size: 24px; font-weight: 700; letter-spacing: -0.01em; }
+  .tile-label, .tile-sub { font-size: 13px; }
+  .status { border-radius: 6px; }
+  .status span { border-radius: 4px; }
+  .knop { border-radius: 6px; border-width: 1px; padding: 8px 14px; font-weight: 600; }
+  .vink input { border-radius: 4px; }
+  .split { height: 10px; }
+  .seg, .sw { border-radius: 2px; }
+  .pil { border-radius: 4px; font-weight: 600; padding: 2px 8px; }
+  th { background: var(--field); font-size: 12.5px; color: var(--muted); }
+  th:first-child { border-radius: 4px 0 0 4px; } th:last-child { border-radius: 0 4px 4px 0; }
+  td { font-size: 14px; }
+  .tip { border-radius: 6px; }
+  .balk { border-radius: 10px; }
+  .uitleg { border-radius: 6px; }
+}
+.ml-baan, .ml-verwacht { border-radius: 3px; }
+.ml-gat { border-radius: 0 3px 3px 0; }
+.ml-namen b { font-weight: 700; font-size: 20px; letter-spacing: -0.01em; }
