@@ -2,6 +2,8 @@
 
 Een webpagina om mee te spelen met FIRE (*Financial Independence, Retire Early*): hoeveel vermogen heb je nodig om eerder te stoppen met werken, en lukt dat met wat je nu opzij zet?
 
+**[Open de calculator](https://cyrus1977.github.io/fire-calculator/)**
+
 De calculator rekent met de Nederlandse situatie: AOW, werkgeverspensioen en box 3.
 
 Alles draait in je browser. Je ingevulde bedragen worden alleen in je eigen browser bewaard.
