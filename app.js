@@ -157,7 +157,7 @@
         `${d.unit !== '€' ? `<span class="unit">${esc(d.unit)}</span>` : ''}</span></div>` +
         `<input type="range" min="${d.min}" max="${d.max}" step="${d.step}" aria-label="${esc(d.label)}">`;
       const num = el.querySelector('.num'), schuif = el.querySelector('input[type=range]');
-      schuif.addEventListener('input', () => zet(k, Number(schuif.value), 'schuif'));
+      schuif.addEventListener('input', () => { vul(schuif); zet(k, Number(schuif.value), 'schuif'); });
       num.addEventListener('input', () => {
         const v = leesGetal(num.value);
         if (v != null) zet(k, v, 'getal');
@@ -185,6 +185,12 @@
     return Number(t);
   }
 
+  // Het gevulde deel van een schuif, in de kleur van de fase (zie --pct in de CSS).
+  function vul(schuif) {
+    const min = Number(schuif.min), max = Number(schuif.max);
+    schuif.style.setProperty('--pct', (Math.min(1, Math.max(0, (Number(schuif.value) - min) / (max - min || 1))) * 100).toFixed(1) + '%');
+  }
+
   function toonVeld(k) {
     const el = document.querySelector(`.field[data-key="${k}"]`);
     if (!el) return;
@@ -192,7 +198,9 @@
     if (d.keuze) { el.querySelector('select').value = String(Math.min(12, Math.max(1, Math.round(p[k])))); return; }
     if (d.vink) { el.querySelector('input').checked = !!p[k]; return; }
     el.querySelector('.num').value = d.jaartal ? String(Math.round(p[k])) : d.unit === '€' ? getal.format(Math.round(p[k])) : getal.format(p[k]);
-    el.querySelector('input[type=range]').value = p[k];
+    const schuif = el.querySelector('input[type=range]');
+    schuif.value = p[k];
+    vul(schuif);
   }
 
   // Waarden die uit het geboortejaar volgen (IKB-uren, AOW-leeftijd) en de AOW bij samenwonen schuiven mee,
@@ -216,7 +224,7 @@
     if (p.stopleeftijd < nu && k !== 'geboortejaar') { p.stopleeftijd = nu; if (bron !== 'getal' || k !== 'stopleeftijd') toonVeld('stopleeftijd'); }
     if (p.eindleeftijd <= p.stopleeftijd) { p.eindleeftijd = p.stopleeftijd + 1; toonVeld('eindleeftijd'); }
     if (bron === 'schuif') toonVeld(k);
-    else if (bron === 'getal') document.querySelector(`.field[data-key="${k}"] input[type=range]`).value = p[k];
+    else if (bron === 'getal') { const s = document.querySelector(`.field[data-key="${k}"] input[type=range]`); s.value = p[k]; vul(s); }
     bewaar();
     plan();
   }
@@ -312,6 +320,22 @@
         ? `Zolang een van jullie met verlof is, dekt dat salaris de helft van de uitgaven. Vanaf je ${getal.format(alles)}e betaalt het vermogen alles.</p>`
         : `Je stopt op ${stop} met werken, maar je vermogen hoeft pas vanaf ${getal.format(alles)} jaar te betalen.</p>`);
     }
+    // Meetlat: het verwachte vermogen tegen wat nodig is. Het gat ertussen is het tekort, of wat erboven uitsteekt de speling.
+    const schaal = Math.max(u.nodig, u.verwacht, 1);
+    const pVerwacht = Number.isFinite(u.verwacht) ? Math.max(0, u.verwacht) / schaal * 100 : 0;
+    const pNodig = Number.isFinite(u.nodig) ? u.nodig / schaal * 100 : 100;
+    const meetlat = Number.isFinite(u.nodig) ? `
+        <div class="meetlat ${u.haalbaar ? 'good' : 'warn'}" role="img" aria-label="Verwacht ${geld(u.verwacht)}, nodig ${geld(u.nodig)}: ${u.haalbaar ? 'speling' : 'tekort'} ${geld(Math.abs(u.verschil))}">
+          <div class="ml-baan">
+            <span class="ml-verwacht" style="width:${Math.min(pVerwacht, pNodig)}%"></span>
+            <span class="ml-gat" style="left:${Math.min(pVerwacht, pNodig)}%;width:${Math.abs(pNodig - pVerwacht)}%"></span>
+            <span class="ml-nodig" style="left:${pNodig}%"></span>
+          </div>
+          <div class="ml-namen">
+            <span>${w(`Verwacht op je ${stop}e`, 'Jullie verwachte vermogen dan')} <b>${geld(u.verwacht)}</b></span>
+            <span class="ml-gat-naam">${u.haalbaar ? 'Speling' : 'Tekort'} <b>${geld(Math.abs(u.verschil))}</b></span>
+          </div>
+        </div>` : '';
     const partnerTekst = c.partner
       ? `<p class="hero-sub">Jullie stoppen tegelijk: jij bent dan ${stop}, je partner ${stop + c.verschil2}.</p>` : '';
 
@@ -320,7 +344,7 @@
       <section class="card hero">
         <p class="hero-label">${w(`Nodig op je ${stop}e`, 'Samen nodig als jullie stoppen')}</p>
         <p class="hero-num">${geld(u.nodig)}</p>
-        <p class="hero-sub">${w(`Verwacht op je ${stop}e`, 'Jullie verwachte vermogen dan')}: <strong>${geld(u.verwacht)}</strong></p>
+        ${meetlat || `<p class="hero-sub">${w(`Verwacht op je ${stop}e`, 'Jullie verwachte vermogen dan')}: <strong>${geld(u.verwacht)}</strong></p>`}
         ${partnerTekst}
         ${status}
         ${verlofTekst}
@@ -465,7 +489,7 @@
       const n = F.nodigBijStop(c, s), v = F.vermogenBijStop(c, s), m = F.nodigeInleg(c, s);
       const ok = v >= n;
       rijen += `<tr${s === c.stopleeftijd ? ' class="hl"' : ''}><td>${s}</td><td>${geld(n)}</td><td>${geld(v)}</td>` +
-        `<td>${Number.isFinite(m) ? geld(m) : '–'}</td><td class="${ok ? 'good' : 'warn'}">${ok ? '✓ haalbaar' : '✗ tekort'}</td></tr>`;
+        `<td>${Number.isFinite(m) ? geld(m) : '–'}</td><td class="${ok ? 'good' : 'warn'}"><span class="pil">${ok ? '✓ haalbaar' : '✗ tekort'}</span></td></tr>`;
     }
     return `<div class="scroll"><table><thead><tr><th>Stoppen op</th><th>Nodig</th><th>Verwacht</th><th>Inleg nodig /mnd</th><th></th></tr></thead><tbody>${rijen}</tbody></table></div>`;
   }
