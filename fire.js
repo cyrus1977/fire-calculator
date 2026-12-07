@@ -17,7 +17,7 @@
     kosten: 0.3,          // fonds- en beleggingskosten per jaar, in % van vermogen
     box3: 2.16,           // box 3-heffing als % van het vermogen boven de vrijstelling
     vrijstelling: 57684,  // heffingsvrij vermogen box 3 (verdubbelt met fiscaal partner)
-    aowLeeftijd: 68.25,   // verwachte AOW-leeftijd (schatting voor 1978)
+    aowLeeftijd: 68,      // verwachte AOW-leeftijd (schatting voor 1978)
     aow: 1550,            // netto AOW per maand (alleenstaand; samenwonend ± 1100 per persoon)
     pensioenLeeftijd: 68, // ingangsleeftijd werkgeverspensioen
     pensioen: 800,        // netto pensioen per maand
@@ -31,7 +31,7 @@
     geboortejaar2: 1978,
     geboortemaand2: 6,
     aow2: 1100,
-    aowLeeftijd2: 68.25,
+    aowLeeftijd2: 68,
     pensioen2: 0,         // 0 = geen pensioen
     pensioenLeeftijd2: 68,
     ikbSaldo2: 0,
@@ -55,11 +55,14 @@
     return geboortejaar >= 1973 && geboortejaar <= 1977 ? 94 : 64;
   }
 
-  // Ruwe schatting van de AOW-leeftijd. Vast tot 2031 (67 jaar en 3 maanden voor wie in 1961 geboren is);
-  // daarna stijgt hij met de levensverwachting, ongeveer 3 maanden per 4 geboortejaren.
+  // AOW-leeftijd. Vastgesteld tot en met 2032: 67 jaar, en 67 jaar en 3 maanden voor wie van oktober 1960
+  // tot en met september 1965 geboren is. Daarna een ruwe schatting: hij stijgt met de levensverwachting,
+  // ongeveer 3 maanden per 4 geboortejaren. Per geboortejaar, dus rond de grensmaanden niet op de maand nauwkeurig.
+  const AOW_VAST_TOT = 1965;
   function aowSchatting(geboortejaar) {
     if (geboortejaar <= 1960) return 67;
-    return Math.min(70, Math.round((67.25 + (geboortejaar - 1961) / 16) * 4) / 4);
+    if (geboortejaar <= AOW_VAST_TOT) return 67.25;
+    return Math.min(70, Math.round((67.25 + (geboortejaar - AOW_VAST_TOT) / 16) * 4) / 4);
   }
 
   // Leeftijd (in jouw jaren) tot wanneer het geld moet reiken: tot de jongste van jullie de eindleeftijd haalt.
@@ -260,7 +263,7 @@
   }
 
   const FIRE = {
-    DEFAULTS, MAX_LEEFTIJD, SPAARVERLOF_MAX, opDatum, ikbUrenVoor, aowSchatting, horizon, eersteInkomen,
+    DEFAULTS, MAX_LEEFTIJD, SPAARVERLOF_MAX, AOW_VAST_TOT, opDatum, ikbUrenVoor, aowSchatting, horizon, eersteInkomen,
     reeelRendement, inkomen, opname, opnameNa, belasting, maxSpaarUren, spaarUren, verlofJaren,
     vermogenBijStop, restBijEinde, nodigBijStop, nodigeInleg, haalbaar, vroegsteStop,
     verloop, opbouw, vuistregel, bereken

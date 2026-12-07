@@ -9,7 +9,7 @@
   <meta name="theme-color" content="#121a16" media="(prefers-color-scheme: dark)">
   <link rel="preload" href="fonts/atkinson-next-latin.woff2" as="font" type="font/woff2" crossorigin>
   <!-- ?v=… bij elke wijziging ophogen, zodat browsers geen oude en nieuwe bestanden door elkaar gebruiken. -->
-  <link rel="stylesheet" href="styles.css?v=11">
+  <link rel="stylesheet" href="styles.css?v=17">
 </head>
 <body>
   <header class="top">
@@ -32,6 +32,21 @@
         <div class="field" data-key="inleg"></div>
         <div class="field" data-key="partner"></div>
       </section>
+      <section class="groep" data-fase="partner" id="partner-kaart" hidden>
+        <h2>Je partner</h2>
+        <div class="field" data-key="geboortejaar2"></div>
+        <div class="field" data-key="geboortemaand2"></div>
+        <p class="help leeftijd-info" id="leeftijd-2"></p>
+        <div class="field" data-key="aow2"></div>
+        <div class="field" data-key="aowLeeftijd2"></div>
+        <div class="field" data-key="pensioen2"></div>
+        <div class="field" data-key="pensioenLeeftijd2"></div>
+        <h3>Spaarverlof van je partner</h3>
+        <div class="field" data-key="ikbSaldo2"></div>
+        <div class="field" data-key="ikbPerJaar2"></div>
+        <div class="field" data-key="ikbExtra2"></div>
+        <div class="field" data-key="urenPerWeek2"></div>
+      </section>
       <section class="groep" data-fase="verlof">
         <h2>Spaarverlof</h2>
         <p class="help">Na het stoppen loopt je salaris nog door zolang je IKB-spaarverlof duurt.</p>
@@ -51,21 +66,6 @@
         <div class="field" data-key="aowLeeftijd"></div>
         <div class="field" data-key="pensioen"></div>
         <div class="field" data-key="pensioenLeeftijd"></div>
-      </section>
-      <section class="groep" data-fase="partner" id="partner-kaart" hidden>
-        <h2>Je partner</h2>
-        <div class="field" data-key="geboortejaar2"></div>
-        <div class="field" data-key="geboortemaand2"></div>
-        <p class="help leeftijd-info" id="leeftijd-2"></p>
-        <div class="field" data-key="aow2"></div>
-        <div class="field" data-key="aowLeeftijd2"></div>
-        <div class="field" data-key="pensioen2"></div>
-        <div class="field" data-key="pensioenLeeftijd2"></div>
-        <h3>Spaarverlof van je partner</h3>
-        <div class="field" data-key="ikbSaldo2"></div>
-        <div class="field" data-key="ikbPerJaar2"></div>
-        <div class="field" data-key="ikbExtra2"></div>
-        <div class="field" data-key="urenPerWeek2"></div>
       </section>
       <section class="groep" data-fase="aannames">
         <h2>Rendement en belasting</h2>
@@ -99,7 +99,7 @@
     <p>Je gegevens blijven in je eigen browser. Dit is een rekenmodel om mee te spelen, geen financieel advies.</p>
   </footer>
 
-  <script src="fire.js?v=11"></script>
-  <script src="app.js?v=11"></script>
+  <script src="fire.js?v=17"></script>
+  <script src="app.js?v=17"></script>
 </body>
 </html>

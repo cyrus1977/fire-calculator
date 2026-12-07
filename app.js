@@ -14,7 +14,8 @@
                         help: 'Met een partner stoppen jullie tegelijk, als jij deze leeftijd hebt.' },
     eindleeftijd:     { label: 'Geld moet reiken tot', min: 70, max: 105, step: 1, unit: 'jaar',
                         help: 'Met een partner: tot de jongste van jullie deze leeftijd heeft. Neem liever wat te ruim: de kans dat je 90 haalt is groter dan je denkt.' },
-    partner:          { label: 'Ik heb een partner met wie ik de kosten deel', vink: true },
+    partner:          { label: 'Ik heb een partner met wie ik de kosten deel', vink: true,
+                        help: 'Reken voor jullie samen: vermogen, inleg en uitgaven zijn van het huishouden, de AOW en het pensioen van jullie allebei tellen mee, de box 3-vrijstelling telt dubbel en jullie stoppen tegelijk. Vul hieronder de gegevens van je partner in.' },
     vermogen:         { label: 'Huidig vermogen', min: 0, max: 2000000, step: 5000, unit: '€',
                         help: 'Beleggingen en spaargeld die je voor later bestemt. Zonder je huis en zonder pensioen.' },
     inleg:            { label: 'Inleg per maand tot je stopt', min: 0, max: 10000, step: 50, unit: '€' },
@@ -23,7 +24,7 @@
     aow:              { label: 'AOW per maand (netto)', min: 0, max: 3000, step: 25, unit: '€',
                         help: 'In 2026 ongeveer € 1.550 alleenstaand en € 1.100 per persoon samenwonend. AOW bouw je op door in Nederland te wonen, niet door te werken.' },
     aowLeeftijd:      { label: 'AOW vanaf', min: 65, max: 72, step: 0.25, unit: 'jaar',
-                        help: 'Na 1961 staat de AOW-leeftijd nog niet vast. De app schat hem uit je geboortejaar; pas aan als je beter weet.' },
+                        help: 'De AOW-leeftijd ligt vast tot en met 2032 (67 jaar en 3 maanden). Ben je na september 1965 geboren, dan staat hij nog niet vast en schat de app hem uit je geboortejaar. Elk jaar in november wordt hij voor 5 jaar later vastgesteld.' },
     pensioen:         { label: 'Werkgeverspensioen per maand (netto)', min: 0, max: 6000, step: 25, unit: '€',
                         help: 'Kijk op mijnpensioenoverzicht.nl. Let op: als je eerder stopt, bouw je daarna geen pensioen meer op.' },
     pensioenLeeftijd: { label: 'Pensioen vanaf', min: 55, max: 72, step: 0.25, unit: 'jaar' },
@@ -124,7 +125,11 @@
         return;
       }
       if (d.vink) {
-        el.innerHTML = `<label class="vink"><input type="checkbox" id="${id}"> ${esc(d.label)}</label>`;
+        const uitleg = d.help
+          ? `<button type="button" class="info" aria-label="Uitleg bij ${esc(d.label)}" aria-describedby="uitleg-${k}">i</button>` +
+            `<span class="uitleg" id="uitleg-${k}" role="tooltip">${esc(d.help)}</span>`
+          : '';
+        el.innerHTML = `<div class="field-head vink-head"><span class="label-wrap"><label class="vink"><input type="checkbox" id="${id}"> ${esc(d.label)}</label>${uitleg}</span></div>`;
         el.querySelector('input').addEventListener('change', e => zet(k, e.target.checked ? 1 : 0, 'keuze'));
         return;
       }
@@ -222,9 +227,25 @@
       if (el) el.hidden = !d.toonAls(p);
     }
     const info = (id, tekst) => { const el = document.getElementById(id); if (el) el.textContent = tekst; };
+    // Met een partner spreekt de invoer van "jullie": wat jullie samen hebben, inleggen en uitgeven.
+    const w = (alleen, samen) => p.partner ? samen : alleen;
+    const kop = (fase, tekst) => { const h = document.querySelector(`.groep[data-fase="${fase}"] h2`); if (h) h.textContent = tekst; };
+    kop('werk', w('Tot je stopt', 'Tot jullie stoppen'));
+    kop('verlof', w('Spaarverlof', 'Jouw spaarverlof'));
+    kop('overbrugging', w('Leven van je vermogen', 'Leven van jullie vermogen'));
+    kop('aow', w('AOW en pensioen', 'Jouw AOW en pensioen'));
+    const label = (k, tekst) => { const l = document.querySelector(`.field[data-key="${k}"] label`); if (l) l.textContent = tekst; };
+    label('vermogen', w('Huidig vermogen', 'Jullie vermogen nu'));
+    label('inleg', w('Inleg per maand tot je stopt', 'Jullie inleg per maand tot jullie stoppen'));
+    label('uitgaven', w('Netto uitgaven per maand na stoppen', 'Jullie netto uitgaven per maand na stoppen'));
+    label('stopleeftijd', w('Stoppen met werken op', 'Samen stoppen; jij bent dan'));
+    label('aow', w('AOW per maand (netto)', 'Jouw AOW per maand (netto)'));
+    label('pensioen', w('Werkgeverspensioen per maand (netto)', 'Jouw pensioen per maand (netto)'));
     info('leeftijd-1', `Je bent nu ${c.leeftijd}.`);
     info('leeftijd-2', `Je partner is nu ${c.leeftijd + c.verschil2}, en ${c.stopleeftijd + c.verschil2} als jullie stoppen.`);
   }
+
+  const een = x => Math.round(x * 10) / 10;
 
   function render() {
     c = F.opDatum(p, ...vandaag());
@@ -232,17 +253,31 @@
     const u = F.bereken(c);
     const stop = c.stopleeftijd;
     const tekort = -u.verschil;
+    const w = (alleen, samen) => c.partner ? samen : alleen;
     const status = u.haalbaar
-      ? `<p class="status good"><span aria-hidden="true">✓</span> Op deze koers kun je op ${stop} stoppen, met ${geld(u.verschil)} speling.</p>`
-      : `<p class="status warn"><span aria-hidden="true">!</span> Op deze koers kom je op ${stop} ${geld(tekort)} tekort.</p>`;
+      ? `<p class="status good"><span aria-hidden="true">✓</span> Op deze koers ${w(`kun je op ${stop} stoppen`, `kunnen jullie samen stoppen als jij ${stop} bent`)}, met ${geld(u.verschil)} speling.</p>`
+      : `<p class="status warn"><span aria-hidden="true">!</span> Op deze koers ${w(`kom je op ${stop}`, 'komen jullie samen')} ${geld(tekort)} tekort.</p>`;
 
     const vroeg = u.vroegste == null
       ? `Vóór ${F.MAX_LEEFTIJD} lukt het niet met deze inleg.`
-      : u.vroegste <= c.leeftijd ? 'Nu al.' : `Op ${u.vroegste} jaar.`;
+      : u.vroegste <= c.leeftijd ? 'Nu al.' : w(`Op ${u.vroegste} jaar.`, `Als jij ${u.vroegste} bent.`);
+
+    // AOW (en pensioen) van jullie samen, in jouw leeftijd.
+    let samenTekst = '';
+    if (c.partner && c.aow > 0 && c.aow2 > 0) {
+      const jij = c.aowLeeftijd, partner = c.aowLeeftijd2 - c.verschil2;
+      const later = Math.max(jij, partner), eerder = Math.min(jij, partner);
+      const pensioen = c.pensioen + c.pensioen2;
+      samenTekst = `<div class="samen">
+          <p><strong>AOW samen: ${geld(c.aow + c.aow2)} per maand</strong>, zodra jullie allebei de AOW-leeftijd hebben: als jij ${getal.format(later)} bent.</p>` +
+        (later - eerder >= 0.25
+          ? `<p>Tussen ${getal.format(eerder)} en ${getal.format(later)} (jouw leeftijd) is er alleen AOW voor ${jij <= partner ? 'jou' : 'je partner'}: ${geld(jij <= partner ? c.aow : c.aow2)}.</p>` : '') +
+        (pensioen > 0 ? `<p>Met jullie pensioenen erbij komt er samen ${geld(c.aow + c.aow2 + pensioen)} per maand binnen.</p>` : '') +
+        `</div>`;
+    }
 
     const ob = u.opbouw, obTot = ob.overbrugging + ob.aanvulling || 1;
     const grens = Math.round(u.eersteInkomen * 10) / 10;
-    const een = x => Math.round(x * 10) / 10;
     const vl = u.verlof.filter(x => x.uren > 0);
     const uitDienst = een(Math.min(...u.verlof.map(x => x.uitDienst)));
     const alles = een(Math.max(...u.verlof.map(x => x.uitDienst)));
@@ -259,11 +294,11 @@
       ? `<p class="hero-sub">Jullie stoppen tegelijk: jij bent dan ${stop}, je partner ${stop + c.verschil2}.</p>` : '';
 
     document.getElementById('uitkomst').innerHTML = `
-      ${afdrukKop()}
+      ${afdrukKop(u)}
       <section class="card hero">
-        <p class="hero-label">Nodig op je ${stop}e</p>
+        <p class="hero-label">${w(`Nodig op je ${stop}e`, 'Samen nodig als jullie stoppen')}</p>
         <p class="hero-num">${geld(u.nodig)}</p>
-        <p class="hero-sub">Verwacht op je ${stop}e: <strong>${geld(u.verwacht)}</strong></p>
+        <p class="hero-sub">${w(`Verwacht op je ${stop}e`, 'Jullie verwachte vermogen dan')}: <strong>${geld(u.verwacht)}</strong></p>
         ${partnerTekst}
         ${status}
         ${verlofTekst}
@@ -271,14 +306,14 @@
 
       <div class="tiles">
         <section class="card tile">
-          <p class="tile-label">Nodige inleg om op ${stop} te stoppen</p>
+          <p class="tile-label">${w(`Nodige inleg om op ${stop} te stoppen`, 'Samen in te leggen om dan te stoppen')}</p>
           <p class="tile-num">${Number.isFinite(u.nodigeInleg) ? geld(u.nodigeInleg) + '<small> /mnd</small>' : 'niet haalbaar'}</p>
           <p class="tile-sub">Nu ${geld(c.inleg)} per maand</p>
         </section>
         <section class="card tile">
-          <p class="tile-label">Vroegst mogelijke stopleeftijd</p>
+          <p class="tile-label">${w('Vroegst mogelijke stopleeftijd', 'Vroegst samen stoppen')}</p>
           <p class="tile-num">${vroeg}</p>
-          <p class="tile-sub">Met je huidige inleg</p>
+          <p class="tile-sub">${w('Met je huidige inleg', 'Met jullie huidige inleg')}</p>
         </section>
         <section class="card tile">
           <p class="tile-label">Reëel rendement</p>
@@ -297,22 +332,23 @@
           <div><dt><i class="sw sw-b"></i>Aanvulling vanaf ${getal.format(grens)}: het deel dat AOW en pensioen${c.partner ? ' van jullie samen' : ''} niet dekken</dt><dd>${geld(ob.aanvulling)}</dd></div>
           <div class="sub"><dt>Box 3-belasting komt hier nog bij</dt><dd>${geld(u.nodig - obTot)}</dd></div>
         </dl>
-        <p class="note">Ter vergelijking: met de klassieke ${getal.format(c.opnamePct)}%-regel, zonder AOW en pensioen en voor altijd, zou je ${geld(u.vuistregel)} nodig hebben.</p>
+        ${samenTekst}
+        <p class="note">Ter vergelijking: met de klassieke ${getal.format(c.opnamePct)}%-regel, zonder AOW en pensioen en voor altijd, zou${w(' je', 'den jullie')} ${geld(u.vuistregel)} nodig hebben.</p>
       </section>
 
       <section class="card">
-        <h2>Je vermogen door de jaren</h2>
+        <h2>${w('Je vermogen', 'Jullie vermogen')} door de jaren</h2>
         <div class="legend">
           <span><i class="ln ln-a"></i>Verwacht, met ${geld(c.inleg)} per maand</span>
           <span><i class="ln ln-b"></i>Precies genoeg${Number.isFinite(u.nodigeInleg) ? `, met ${geld(u.nodigeInleg)} per maand` : ''}</span>
         </div>
         <div class="chart" id="grafiek"></div>
-        ${u.pad.op != null ? `<p class="status warn"><span aria-hidden="true">!</span> Bij je huidige inleg is je geld op rond je ${u.pad.op}e.</p>` : ''}
+        ${u.pad.op != null ? `<p class="status warn"><span aria-hidden="true">!</span> ${w(`Bij je huidige inleg is je geld op rond je ${u.pad.op}e.`, `Bij jullie huidige inleg is jullie geld op als jij ongeveer ${u.pad.op} bent.`)}</p>` : ''}
         <details class="tabel-wrap"><summary>Als tabel</summary>${tabelPad(u)}</details>
       </section>
 
       <section class="card">
-        <h2>Wat als je eerder of later stopt?</h2>
+        <h2>${w('Wat als je eerder of later stopt?', 'Wat als jullie eerder of later stoppen?')}</h2>
         ${tabelStop()}
       </section>
 
@@ -321,7 +357,7 @@
         ${tabelRendement()}
       </section>
 
-      <section class="card uitleg">
+      <section class="card werkwijze">
         <h2>Hoe er gerekend wordt</h2>
         <ul>
           <li>Alles is in euro's van nu. Daarom rekent de calculator met het <em>reële</em> rendement: rendement min kosten, gecorrigeerd voor inflatie. AOW, pensioen en uitgaven groeien zo vanzelf mee met de inflatie.</li>
@@ -333,7 +369,8 @@
           <li>Het rendement is elk jaar gelijk. In het echt schommelt het, en een slechte beurs vlak na je stoppen weegt zwaar. Kijk daarom ook naar de tabel met lagere rendementen, of houd een buffer aan.</li>
           <li>Niet meegenomen: je huis (overwaarde of aflossen), erfenissen, lijfrente of andere fiscale potjes, en dat je uitgaven met de jaren kunnen veranderen.</li>
         </ul>
-      </section>`;
+      </section>
+      ${afdrukBijlage(u)}`;
 
     tekenGrafiek(u);
     tekenLevenslijn(u);
@@ -346,12 +383,29 @@
       `<span class="${u.haalbaar ? 'good' : 'warn'}"><small>${u.haalbaar ? 'Speling' : 'Tekort'}</small>${kort(Math.abs(u.verschil))}</span>`;
   }
 
-  // Alleen in de PDF: titel, datum en al je uitgangspunten, zodat het verslag op zichzelf staat.
-  function afdrukKop() {
+  // Alleen in de PDF: een kop met datum, voor wie het is en de levenslijn op volle breedte.
+  function afdrukKop(u) {
+    const datum = new Date().toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' });
+    const maand = m => MAANDEN[Math.round(m) - 1] || '';
+    const wie = c.partner
+      ? `Jij (geboren ${maand(c.geboortemaand)} ${c.geboortejaar}) en je partner (geboren ${maand(c.geboortemaand2)} ${c.geboortejaar2}) stoppen tegelijk, als jij ${c.stopleeftijd} bent en je partner ${c.stopleeftijd + c.verschil2}.`
+      : `Geboren in ${maand(c.geboortemaand)} ${c.geboortejaar}, stoppen met werken op je ${c.stopleeftijd}e.`;
+    const lijn = levenslijnHtml(u, 680);
+    return `<header class="alleen-print pdf-kop">
+        <p class="pdf-datum">${datum}</p>
+        <h1>FIRE-berekening</h1>
+        <p class="pdf-wie">${esc(wie)}</p>
+        <div class="levenslijn pdf-lijn" role="img" aria-label="${esc(lijn.label)}">${lijn.html}</div>
+        <p class="pdf-noot">Alle bedragen in euro's van nu. Leeftijden zijn jouw leeftijd. Dit is een rekenmodel, geen financieel advies.</p>
+      </header>`;
+  }
+
+  // Alleen in de PDF: al je uitgangspunten als bijlage, per groep in de kleur van de fase, en daarna het vermogen per jaar.
+  function afdrukBijlage(u) {
     const groepen = [...document.querySelectorAll('#invoer section.groep')].filter(s => !s.hidden && s.querySelector('.field'));
-    const rijen = groepen.map(s => {
+    const blokken = groepen.map(s => {
       const velden = [...s.querySelectorAll('.field')].filter(el => !el.hidden && VELDEN[el.dataset.key]);
-      return `<tr class="groep"><th colspan="2">${esc(s.querySelector('h2').textContent)}</th></tr>` + velden.map(el => {
+      const rijen = velden.map(el => {
         const k = el.dataset.key, d = VELDEN[k];
         let w;
         if (d.keuze) w = d.keuze[Math.round(p[k]) - 1] || '';
@@ -359,15 +413,17 @@
         else if (d.jaartal) w = String(Math.round(p[k]));
         else if (d.unit === '€') w = geld(p[k]);
         else w = getal.format(p[k]) + (d.unit ? ' ' + d.unit : '');
-        return `<tr><td>${esc(d.label)}</td><td>${esc(w)}</td></tr>`;
+        return `<div><dt>${esc(el.querySelector('label')?.textContent.trim() || d.label)}</dt><dd>${esc(w)}</dd></div>`;
       }).join('');
+      return `<section class="pdf-groep" data-fase="${esc(s.dataset.fase || '')}"><h3>${esc(s.querySelector('h2').textContent)}</h3><dl>${rijen}</dl></section>`;
     }).join('');
-    const datum = new Date().toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' });
-    return `<section class="alleen-print afdruk-kop">
-        <h1>FIRE-berekening</h1>
-        <p>Gemaakt op ${datum} met de FIRE-calculator. Alle bedragen in euro's van nu. Dit is een rekenmodel, geen financieel advies.</p>
-        <h2>Uitgangspunten</h2>
-        <table class="uitgangspunten">${rijen}</table>
+    return `<section class="alleen-print pdf-bijlage">
+        <h2>Waarmee is gerekend</h2>
+        <div class="pdf-groepen">${blokken}</div>
+      </section>
+      <section class="alleen-print pdf-jaren">
+        <h2>${c.partner ? 'Jullie' : 'Je'} vermogen per jaar</h2>
+        ${tabelPad(u)}
       </section>`;
   }
 
@@ -403,9 +459,7 @@
 
   // ---------- Levenslijn ----------
   // De fases van nu tot de eindleeftijd op schaal, in jouw leeftijd. Kleuren zoals de invoergroepen.
-  function tekenLevenslijn(u) {
-    const box = document.getElementById('levenslijn');
-    if (!box) return;
+  function levenslijnHtml(u, breed) {
     const een = x => Math.round(x * 10) / 10;
     const start = c.leeftijd, eind = u.horizon, stop = c.stopleeftijd;
     const verlofEind = Math.max(stop, ...u.verlof.map(x => x.uitDienst));
@@ -418,7 +472,6 @@
     ].filter(f => f.tot - f.van > 0.05);
     const pos = x => ((x - start) / Math.max(1, eind - start)) * 100;
     // Een fasenaam staat alleen boven zijn stuk als hij daar past (ruwe schatting: 7,5 px per teken).
-    const breed = box.clientWidth || 320;
     const namen = fases.filter(f => (pos(f.tot) - pos(f.van)) / 100 * breed >= f.naam.length * 7.5 + 6)
       .map(f => `<span class="ll-naam" style="left:${pos(f.van)}%">${f.naam}</span>`).join('');
     // Leeftijden op de grenzen; een label dat te dicht bij het vorige staat valt weg (de laatste blijft altijd).
@@ -429,11 +482,20 @@
       while (laatste && labels.length > 1 && pos(g) - pos(labels[labels.length - 1]) < 8) labels.pop();
       if (laatste || !labels.length || pos(g) - pos(labels[labels.length - 1]) >= 8) labels.push(g);
     });
-    box.setAttribute('aria-label', 'Levenslijn: ' + fases.map(f => `${f.naam} van ${getal.format(een(f.van))} tot ${getal.format(een(f.tot))}`).join(', ') + '.');
-    box.innerHTML =
-      `<div class="ll-namen">${namen}</div>` +
-      `<div class="ll-balk">${fases.map(f => `<span class="ll-fase" style="flex-grow:${f.tot - f.van};background:${f.kleur}"></span>`).join('')}</div>` +
-      `<div class="ll-leeftijden">${labels.map(g => `<span class="ll-leeftijd" style="left:${pos(g)}%">${getal.format(een(g))}</span>`).join('')}</div>`;
+    return {
+      label: 'Levenslijn: ' + fases.map(f => `${f.naam} van ${getal.format(een(f.van))} tot ${getal.format(een(f.tot))}`).join(', ') + '.',
+      html: `<div class="ll-namen">${namen}</div>` +
+        `<div class="ll-balk">${fases.map(f => `<span class="ll-fase" style="flex-grow:${f.tot - f.van};background:${f.kleur}"></span>`).join('')}</div>` +
+        `<div class="ll-leeftijden">${labels.map(g => `<span class="ll-leeftijd" style="left:${pos(g)}%">${getal.format(een(g))}</span>`).join('')}</div>`
+    };
+  }
+
+  function tekenLevenslijn(u) {
+    const box = document.getElementById('levenslijn');
+    if (!box) return;
+    const lijn = levenslijnHtml(u, box.clientWidth || 320);
+    box.setAttribute('aria-label', lijn.label);
+    box.innerHTML = lijn.html;
   }
 
   // ---------- Grafiek ----------
@@ -465,8 +527,16 @@
     for (let v = Math.ceil(x0 / xStap) * xStap; v <= x1; v += xStap) {
       grid += `<text class="tick" x="${X(v)}" y="${H - 10}" text-anchor="middle">${v}</text>`;
     }
-    const markeer = (leeftijd, tekst) => leeftijd > x0 && leeftijd < x1
-      ? `<line class="mark" x1="${X(leeftijd)}" x2="${X(leeftijd)}" y1="${m.t}" y2="${H - m.b}"/><text class="mark-t" x="${X(leeftijd) + 4}" y="${m.t + 10}">${tekst}</text>` : '';
+    // Een markeringslabel gaat op de eerste regel waar het niet over een eerder label heen valt.
+    const geplaatst = [];
+    const markeer = (leeftijd, tekst) => {
+      if (!(leeftijd > x0 && leeftijd < x1)) return '';
+      const x = X(leeftijd), breed = tekst.length * 6.5 + 8;
+      let regel = 0;
+      while (geplaatst.some(g => g.regel === regel && x < g.x + g.breed && g.x < x + breed)) regel++;
+      geplaatst.push({ x, breed, regel });
+      return `<line class="mark" x1="${x}" x2="${x}" y1="${m.t}" y2="${H - m.b}"/><text class="mark-t" x="${x + 4}" y="${m.t + 10 + regel * 14}">${tekst}</text>`;
+    };
     const vlak = `${lijn(a)}L${X(a[a.length - 1].leeftijd)},${Y(0)}L${X(a[0].leeftijd)},${Y(0)}Z`;
 
     box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="Verwacht vermogen per leeftijd, van ${x0} tot ${x1}">

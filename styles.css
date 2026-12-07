@@ -161,8 +161,8 @@ tr.hl td { background: var(--accent-soft); font-weight: 700; }
 td.good { color: var(--good); }
 td.warn { color: var(--warn); }
 
-.uitleg ul { margin: 0; padding-left: 20px; }
-.uitleg li { margin-bottom: 6px; font-size: 15px; }
+.werkwijze ul { margin: 0; padding-left: 20px; }
+.werkwijze li { margin-bottom: 6px; font-size: 15px; }
 
 /* Vaste balk onderaan op smalle schermen */
 .balk { display: none; }
@@ -187,26 +187,110 @@ td.warn { color: var(--warn); }
 
 /* PDF / afdrukken */
 @media screen { .alleen-print { display: none; } }
+/* PDF: het levensplan op papier. Geen kaartjes, wit papier, de levenslijn als opening en de fasekleuren als enige versiering. */
 @media print {
-  @page { margin: 14mm; }
-  body { background: #fff; color: #000; font-size: 11pt; }
-  .top, .inputs, .balk, .foot, .tabel-wrap summary, .info, .tip, .hover { display: none !important; }
+  @page {
+    size: A4; margin: 16mm 17mm 18mm;
+    @bottom-left { content: "FIRE-berekening"; font: 8pt Charter, Georgia, serif; color: #5d6b64; }
+    @bottom-right { content: "pagina " counter(page) " van " counter(pages); font: 8pt Charter, Georgia, serif; color: #5d6b64; }
+  }
+  :root {
+    --bg: #fff; --card: #fff; --sheet: #fff; --text: #1d2b25; --muted: #5d6b64; --line: #d5dcd6;
+    --accent: #2f6b55; --accent-soft: #e6eee9; --series-b: #7d8a83;
+    --werk: #2f6b55; --verlof: #a8701a; --overbrugging: #45679a; --aow: #7b4f7c;
+    --good: #2c7a4b; --warn: #a3560c;
+    color-scheme: light;
+  }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { background: #fff; color: var(--text); font-size: 9.5pt; line-height: 1.45; }
+  .top, .inputs, .balk, .foot, .tabel-wrap summary, .info, .tip, .hover, .hit { display: none !important; }
   .layout { display: block; max-width: none; padding: 0; }
   .results { display: block; }
-  .card { border: 1px solid #ccc; break-inside: avoid; margin-bottom: 10px; box-shadow: none; }
-  .tiles { grid-template-columns: repeat(3, 1fr); margin-bottom: 10px; }
-  .hero-num { font-size: 30pt; }
-  .afdruk-kop h1 { font-size: 20pt; margin: 0 0 4px; }
-  .afdruk-kop p { margin: 0 0 12px; color: #444; font-size: 10pt; }
-  .afdruk-kop h2 { margin: 0 0 6px; }
-  .afdruk-kop { break-after: page; }
-  .uitgangspunten { width: 100%; font-size: 10pt; }
-  .uitgangspunten td { padding: 3px 6px; }
-  .uitgangspunten td:last-child { text-align: right; font-weight: 700; }
-  .uitgangspunten .groep th { text-align: left; color: #000; padding-top: 10px; border-bottom: 1px solid #999; }
+
+  /* Kop: datum, titel, voor wie, en de levenslijn op volle breedte */
+  .pdf-kop { margin: 0 0 9mm; }
+  .pdf-datum { margin: 0 0 1mm; color: var(--muted); font: 9.5pt/1.3 var(--serif); }
+  .pdf-kop h1 { font: 700 28pt/1.05 var(--serif); letter-spacing: -0.01em; margin: 0 0 2mm; }
+  .pdf-wie { margin: 0 0 8mm; font-size: 11pt; max-width: 62ch; }
+  .pdf-lijn { position: static; margin: 0; padding: 0; background: none; border: 0; break-inside: avoid; }
+  .pdf-lijn .ll-namen { height: 13pt; margin-bottom: 1.5mm; }
+  .pdf-lijn .ll-naam { font-size: 9pt; color: var(--text); }
+  .pdf-lijn .ll-balk { height: 9mm; gap: 1mm; }
+  .pdf-lijn .ll-fase { border-radius: 1.5mm; transition: none; }
+  .pdf-lijn .ll-leeftijden { height: 18pt; }
+  .pdf-lijn .ll-leeftijd { top: 2mm; font-size: 14pt; }
+  .pdf-noot { margin: 5mm 0 0; color: var(--muted); font-size: 8.5pt; }
+
+  /* Secties zonder kader; witruimte geeft de structuur */
+  .card { border: 0; border-radius: 0; background: none; box-shadow: none; padding: 0; margin: 0 0 9mm; }
+  .results .card h2 { font: 700 13pt/1.2 var(--serif); margin: 0 0 3mm; break-after: avoid; }
+
+  /* Uitkomst: het bedrag dat nodig is, groot, met het oordeel eronder */
+  .hero { padding: 0; margin-bottom: 6mm; break-inside: avoid; }
+  .hero-label { font-size: 10.5pt; }
+  .hero-num { font-size: 36pt; margin: 0 0 1.5mm; }
+  .hero-sub { font-size: 11pt; margin: 0 0 2mm; }
+  .hero-sub strong { font-size: 13pt; }
+  .status { background: none !important; border-radius: 0; padding: 0.5mm 0 0.5mm 3mm; border-left: 2pt solid currentColor; margin: 3mm 0; font-size: 10.5pt; }
+  .verlof { margin: 0; max-width: 75ch; }
+
+  /* Drie kerncijfers naast elkaar, gescheiden door een dunne lijn */
+  .tiles { grid-template-columns: repeat(3, 1fr); gap: 0; margin: 0 0 10mm; padding: 4mm 0; border-top: 0.75pt solid var(--line); border-bottom: 0.75pt solid var(--line); break-inside: avoid; }
+  .tiles .card { margin: 0; padding: 0 5mm; border-left: 0.75pt solid var(--line); }
+  .tiles .card:first-child { padding-left: 0; border-left: 0; }
+  .tile-label { font-size: 9pt; }
+  .tile-num { font-size: 17pt; margin: 1mm 0 0.5mm; }
+  .tile-num small { font-size: 9pt; }
+  .tile-sub { font-size: 8.5pt; }
+
+  .split { height: 4mm; margin-bottom: 3mm; }
+  .seg { border-radius: 1mm; }
+  .list dt { font-size: 9.5pt; }
+  .list div { padding: 1.6mm 0; }
+  .note { font-size: 8.5pt; break-before: avoid; }
+  .samen p { font-size: 9.5pt; }
+  .samen strong { font-size: 11pt; }
+  .split, .list, .samen { break-inside: avoid; }
+  .split { break-after: avoid; }
+
+  /* Grafiek en tabellen */
+  .results .card:has(.chart) { break-inside: avoid; }
+  .legend { font-size: 9pt; }
+  .chart svg { height: auto; }
+  .tick, .mark-t { font-size: 11px; }
+  .area { opacity: 0.1; }
   .scroll { overflow: visible; }
   table { font-size: 9pt; }
-  .tabel-wrap table tr { break-inside: avoid; }
+  th { font-size: 8.5pt; padding: 1.2mm 2mm; }
+  td { padding: 0.9mm 2mm; }
+  tr { break-inside: avoid; }
+  .results .card:has(table):not(:has(.chart)) { break-inside: avoid; }
+  tr.hl td { background: var(--accent-soft); }
+  .tabel-wrap { display: none; }
+  .werkwijze li { font-size: 9.5pt; max-width: 80ch; margin-bottom: 1.5mm; }
+
+  /* Bijlage: de uitgangspunten, per groep met een streep in de kleur van de fase */
+  .pdf-bijlage { break-before: page; }
+  .pdf-bijlage h2 { font: 700 13pt/1.2 var(--serif); margin: 0 0 4mm; }
+  .pdf-groepen { columns: 2; column-gap: 9mm; }
+  .pdf-groep { --fase: var(--muted); break-inside: avoid; border-left: 2.5pt solid var(--fase); padding: 0 0 0 3.5mm; margin: 0 0 6mm; }
+  .pdf-groep[data-fase="werk"] { --fase: var(--werk); }
+  .pdf-groep[data-fase="verlof"] { --fase: var(--verlof); }
+  .pdf-groep[data-fase="overbrugging"] { --fase: var(--overbrugging); }
+  .pdf-groep[data-fase="aow"] { --fase: var(--aow); }
+  .pdf-groep h3 { font: 700 10.5pt/1.2 var(--serif); margin: 0 0 1.5mm; }
+  .pdf-groep dl { margin: 0; }
+  .pdf-groep dl div { display: flex; justify-content: space-between; align-items: baseline; gap: 4mm; padding: 0.9mm 0; border-top: 0.5pt solid var(--line); }
+  .pdf-groep dl div:first-child { border-top: 0; }
+  .pdf-groep dt { font-size: 8.5pt; }
+  .pdf-groep dd { margin: 0; font: 700 9.5pt/1.3 var(--serif); font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; }
+
+  /* Laatste bijlage: het vermogen per jaar, compact genoeg voor één pagina */
+  .pdf-jaren { break-before: page; }
+  .pdf-jaren h2 { font: 700 13pt/1.2 var(--serif); margin: 0 0 3mm; }
+  .pdf-jaren table { font-size: 7.5pt; }
+  .pdf-jaren th { padding: 0.6mm 2mm; font-size: 7.5pt; }
+  .pdf-jaren td { padding: 0.25mm 2mm; }
 }
 
 /* Uitleg achter een i-knopje */
@@ -225,8 +309,20 @@ td.warn { color: var(--warn); }
 .results .card h2 { font: 700 19px/1.2 var(--serif); }
 
 /* Bedragen en leeftijden overal in de serif: rustige, ongestreepte cijfers die in kolommen netjes onder elkaar staan. */
-td, .list dd, .hero-sub strong, .tick, .mark-t, .balk span, .tip, .tile-sub, .uitgangspunten td:last-child {
+td, .list dd, .hero-sub strong, .tick, .mark-t, .balk span, .tip, .tile-sub {
   font-family: var(--serif); font-variant-numeric: tabular-nums lining-nums;
 }
 .tick, .mark-t { font-family: var(--serif); }
-.uitgangspunten td:first-child, td.good, td.warn { font-family: var(--font); }
+td.good, td.warn { font-family: var(--font); }
+
+/* AOW van jullie samen: een rustig blok in de pruimkleur van de AOW-fase */
+.samen { margin: 14px 0 0; padding: 10px 0 2px 14px; border-left: 4px solid var(--aow); }
+.samen p { margin: 0 0 6px; font-size: 15px; }
+.samen strong { font-family: var(--serif); font-size: 17px; }
+
+/* Vinkje met uitleg: de i staat naast het label, het label mag over twee regels lopen */
+.vink-head { justify-content: flex-start; }
+.vink-head .label-wrap { align-items: flex-start; }
+.vink-head .info { margin-top: 7px; }
+/* Het partnerblok hoort bij het vinkje erboven: geen scheidingslijn ertussen */
+.groep[data-fase="werk"] + #partner-kaart { border-top: 0; padding-top: 4px; }

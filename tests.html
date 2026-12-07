@@ -12,7 +12,7 @@
 <h1>Tests rekenkern</h1>
 <p id="samenvatting"></p>
 <ol id="lijst"></ol>
-<script src="fire.js?v=7"></script>
+<script src="fire.js?v=15"></script>
 <script>
   const F = window.FIRE;
   const lijst = document.getElementById('lijst');
@@ -110,9 +110,10 @@
     F.opDatum({ ...F.DEFAULTS, geboortejaar: 1977, geboortemaand: 12 }, 2026, 12).leeftijd === 48);
   test('IKB-uren: 94 voor 1973 t/m 1977, anders 64', () =>
     [1972, 1973, 1977, 1978].map(F.ikbUrenVoor).join() === '64,94,94,64' || [1972, 1973, 1977, 1978].map(F.ikbUrenVoor).join());
-  test('AOW-schatting: 67 t/m 1960, 67,25 voor 1961, ±68 voor 1977', () =>
-    (F.aowSchatting(1960) === 67 && F.aowSchatting(1961) === 67.25 && F.aowSchatting(1977) >= 68 && F.aowSchatting(1977) <= 68.5) ||
-    [F.aowSchatting(1960), F.aowSchatting(1961), F.aowSchatting(1977)].join());
+  test('AOW: 67 t/m 1960, vast 67,25 voor 1961 t/m 1965, daarna geschat (±68 voor 1977)', () =>
+    (F.aowSchatting(1960) === 67 && F.aowSchatting(1961) === 67.25 && F.aowSchatting(1965) === 67.25 &&
+      F.aowSchatting(1966) >= 67.25 && F.aowSchatting(1977) >= 68 && F.aowSchatting(1977) <= 68.5) ||
+    [1960, 1961, 1965, 1966, 1977].map(F.aowSchatting).join());
 
   const duo = F.opDatum({ ...kaal, partner: 1, geboortejaar: 1977, geboortemaand: 12, geboortejaar2: 1980, geboortemaand2: 12, aow2: 0, pensioen2: 0 }, 2026, 12);
   test('partner 3 jaar jonger: verschil −3, geld moet 3 jaar langer reiken', () =>
