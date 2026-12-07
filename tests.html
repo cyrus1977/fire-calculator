@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Tests – FIRE-calculator</title>
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; margin: 24px; }
+  .ok { color: #23784a; } .fout { color: #b93a26; font-weight: 700; }
+</style>
+</head>
+<body>
+<h1>Tests rekenkern</h1>
+<p id="samenvatting"></p>
+<ol id="lijst"></ol>
+<script src="fire.js"></script>
+<script>
+  const F = window.FIRE;
+  const lijst = document.getElementById('lijst');
+  let geslaagd = 0, mislukt = 0;
+  function test(naam, fn) {
+    let ok = false, melding = '';
+    try { const r = fn(); ok = r === true; if (!ok) melding = String(r); } catch (e) { melding = e.message; }
+    ok ? geslaagd++ : mislukt++;
+    const li = document.createElement('li');
+    li.className = ok ? 'ok' : 'fout';
+    li.textContent = (ok ? '✓ ' : '✗ ') + naam + (melding ? ' — ' + melding : '');
+    lijst.appendChild(li);
+  }
+  const bijna = (a, b, tol = 1) => Math.abs(a - b) <= tol || `${a} ≠ ${b}`;
+  const basis = { ...F.DEFAULTS };
+  // Eenvoudig scenario zonder belasting, kosten en inflatie: na te rekenen met de hand.
+  const kaal = { ...basis, kosten: 0, inflatie: 0, box3: 0, aow: 0, pensioen: 0 };
+
+  test('reëel rendement 6% − 0% bij 0% inflatie is 6%', () => bijna(F.reeelRendement({ rendement: 6, kosten: 0, inflatie: 0 }), 0.06, 1e-12));
+  test('reëel rendement (1,06−0,003)/1,025−1', () => bijna(F.reeelRendement(basis), 1.057 / 1.025 - 1, 1e-12));
+
+  test('zonder rendement: nodig = uitgaven × jaren', () => {
+    const q = { ...kaal, rendement: 0, uitgaven: 1000, stopleeftijd: 55, eindleeftijd: 65 };
+    return bijna(F.nodigBijStop(q, 55), 120000, 0.01);
+  });
+  test('met rendement: nodig = contante waarde van annuïteit (opname aan begin jaar)', () => {
+    const q = { ...kaal, rendement: 5, uitgaven: 1000, eindleeftijd: 65 };
+    let cw = 0; for (let j = 0; j < 10; j++) cw += 12000 / Math.pow(1.05, j);
+    return bijna(F.nodigBijStop(q, 55), cw, 0.01);
+  });
+  test('met benodigd vermogen is er op de eindleeftijd ~0 over', () => {
+    const n = F.nodigBijStop(basis, 55);
+    return bijna(F.restBijEinde(basis, 55, n), 0, 0.01);
+  });
+  test('AOW en pensioen verlagen het benodigde vermogen', () =>
+    F.nodigBijStop(basis, 55) < F.nodigBijStop({ ...basis, aow: 0, pensioen: 0 }, 55) || 'niet lager');
+  test('box 3 verhoogt het benodigde vermogen', () =>
+    F.nodigBijStop(basis, 55) > F.nodigBijStop({ ...basis, box3: 0 }, 55) || 'niet hoger');
+  test('AOW en pensioen hoger dan uitgaven: na AOW niets nodig', () => {
+    const q = { ...kaal, uitgaven: 1000, aow: 1500 };
+    return F.opname(q, 70) === 0 || F.opname(q, 70);
+  });
+  test('AOW-leeftijd 67,25: in het jaar van 67 driekwart AOW', () =>
+    bijna(F.inkomen({ ...kaal, aow: 1000, aowLeeftijd: 67.25 }, 67), 9000, 1e-9));
+
+  test('sparen zonder rendement: vermogen + 12 × inleg × jaren', () => {
+    const q = { ...kaal, rendement: 0, vermogen: 10000, inleg: 100, leeftijd: 48 };
+    return bijna(F.vermogenBijStop(q, 55), 10000 + 7 * 1200, 1e-6);
+  });
+  test('nodige inleg brengt je precies op het benodigde vermogen', () => {
+    const m = F.nodigeInleg(basis, 55);
+    return bijna(F.vermogenBijStop(basis, 55, m), F.nodigBijStop(basis, 55), 1);
+  });
+  test('vroegste stopleeftijd is haalbaar, een jaar eerder niet', () => {
+    const s = F.vroegsteStop(basis);
+    if (s == null) return 'geen leeftijd gevonden';
+    return (F.haalbaar(basis, s) && (s === basis.leeftijd || !F.haalbaar(basis, s - 1))) || `s=${s}`;
+  });
+  test('verloop met nodige inleg komt op de eindleeftijd ~0 uit', () => {
+    const v = F.verloop(basis, 55, F.nodigeInleg(basis, 55));
+    return bijna(v.punten[v.punten.length - 1].vermogen, 0, 5);
+  });
+  test('verloop meldt wanneer het geld op is', () => {
+    const v = F.verloop({ ...basis, vermogen: 0, inleg: 0 }, 55);
+    return v.op === 55 || `op=${v.op}`;
+  });
+  test('vuistregel 4%: € 3.000 p/m → € 900.000', () => bijna(F.vuistregel({ uitgaven: 3000, opnamePct: 4 }), 900000, 1e-6));
+
+  document.getElementById('samenvatting').innerHTML =
+    `<strong class="${mislukt ? 'fout' : 'ok'}">${geslaagd} geslaagd, ${mislukt} mislukt</strong>`;
+  document.title = (mislukt ? '✗ ' : '✓ ') + document.title;
+</script>
+</body>
+</html>

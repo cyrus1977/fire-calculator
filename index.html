@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>FIRE-calculator</title>
+  <meta name="description" content="Reken uit hoeveel vermogen je nodig hebt om eerder te stoppen met werken, met AOW, pensioen en box 3.">
+  <meta name="theme-color" content="#f4f6f8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0e1622" media="(prefers-color-scheme: dark)">
+  <link rel="preload" href="fonts/atkinson-next-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <p class="kicker">Financieel onafhankelijk, eerder stoppen</p>
+    <h1>FIRE-calculator</h1>
+    <p class="lead">Hoeveel geld heb je nodig om te stoppen met werken? Schuif met de waarden en zie direct wat het doet. Alle bedragen zijn in euro's van nu.</p>
+  </header>
+
+  <div class="layout">
+    <form id="invoer" class="inputs" autocomplete="off" novalidate>
+      <section class="card">
+        <h2>Jij</h2>
+        <div class="field" data-key="leeftijd"></div>
+        <div class="field" data-key="stopleeftijd"></div>
+        <div class="field" data-key="eindleeftijd"></div>
+      </section>
+      <section class="card">
+        <h2>Geld</h2>
+        <div class="field" data-key="vermogen"></div>
+        <div class="field" data-key="inleg"></div>
+        <div class="field" data-key="uitgaven"></div>
+      </section>
+      <section class="card">
+        <h2>AOW en pensioen</h2>
+        <div class="field" data-key="aow"></div>
+        <div class="field" data-key="aowLeeftijd"></div>
+        <div class="field" data-key="pensioen"></div>
+        <div class="field" data-key="pensioenLeeftijd"></div>
+      </section>
+      <section class="card">
+        <h2>Rendement en belasting</h2>
+        <div class="field" data-key="rendement"></div>
+        <div class="field" data-key="inflatie"></div>
+        <div class="field" data-key="kosten"></div>
+        <div class="field" data-key="box3"></div>
+        <div class="field" data-key="vrijstelling"></div>
+        <div class="field" data-key="opnamePct"></div>
+      </section>
+      <button type="button" id="reset" class="link-button">Terug naar de standaardwaarden</button>
+    </form>
+
+    <main id="uitkomst" class="results" aria-live="polite"></main>
+  </div>
+
+  <div id="balk" class="balk" aria-hidden="true"></div>
+
+  <footer class="foot">
+    <p>Je gegevens blijven in je eigen browser. Dit is een rekenmodel om mee te spelen, geen financieel advies.</p>
+  </footer>
+
+  <script src="fire.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
