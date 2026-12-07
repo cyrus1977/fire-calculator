@@ -20,11 +20,11 @@ en ga naar <http://localhost:8766>. De rekentests staan in `tests.html`.
 
 ## Wat je ziet
 
-De uitkomst staat in drie tabbladen:
-
-- **Overzicht**: tegels per levensfase. Bovenaan wat je op je stopleeftijd nodig hebt, of je dat haalt en wanneer je op z'n vroegst kunt stoppen. Daaronder werken, spaarverlof, leven van je vermogen en AOW en pensioen, met een donut die laat zien hoe je uitgaven straks gedekt worden. In elke tegel staat een schuif voor de invoer die er het meest toe doet; die beweegt mee met de invoer links.
-- **Door de jaren**: een grafiek van je vermogen, en tabellen voor eerder of later stoppen en een lager of hoger rendement.
-- **Opbouw en uitleg**: waar het geld voor nodig is (overbrugging, aanvulling, box 3) en hoe er gerekend wordt.
+- **Nodig op je stopleeftijd**: het vermogen waarmee je geld precies tot je eindleeftijd reikt.
+- **Verwacht**: wat je op die leeftijd hebt met je huidige vermogen en inleg.
+- **Nodige inleg** om op tijd genoeg te hebben, en de **vroegst mogelijke stopleeftijd**.
+- Hoe het benodigde vermogen is opgebouwd: de **overbrugging** tot AOW en pensioen, en de **aanvulling** daarna.
+- Een grafiek van je vermogen door de jaren, en tabellen voor eerder of later stoppen en een lager of hoger rendement.
 
 ## Hoe er gerekend wordt
 

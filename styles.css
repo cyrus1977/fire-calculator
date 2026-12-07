@@ -187,100 +187,6 @@ td.warn { color: var(--warn); }
 
 /* PDF / afdrukken */
 @media screen { .alleen-print { display: none; } }
-/* Uitkomst: tabbladen */
-.tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); margin: 0 0 4px; overflow-x: auto; scrollbar-width: none; }
-.tabs [role=tab] { flex: none; background: none; border: 0; border-bottom: 3px solid transparent; margin-bottom: -1px; padding: 10px 14px 9px;
-  font: 600 15px/1.2 var(--font); color: var(--muted); cursor: pointer; border-radius: 6px 6px 0 0; }
-.tabs [role=tab]:hover { color: var(--text); }
-.tabs [role=tab][aria-selected="true"] { color: var(--text); border-bottom-color: var(--text); }
-.tabs [role=tab]:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-@media (max-width: 420px) { .tabs [role=tab] { padding: 10px 9px 9px; font-size: 14px; } }
-.paneel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
-.paneel[hidden] { display: none; }
-
-/* Tegels per levensfase. De fasekleur loopt als streep langs de bovenkant, net als bij de invoergroepen. */
-.tegels { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-@media (max-width: 620px) { .tegels { grid-template-columns: minmax(0, 1fr); } }
-.tegel { --fase: var(--text); --fase-zacht: color-mix(in srgb, var(--fase) 13%, var(--card)); --aow-zacht: color-mix(in srgb, var(--aow) 50%, var(--card));
-  position: relative; overflow: hidden; container-type: inline-size; background: var(--card); border: 1px solid var(--line); border-radius: 14px;
-  padding: 22px 22px 20px; display: flex; flex-direction: column; min-width: 0; }
-.tegel::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 5px; background: var(--fase); }
-.tegel[data-fase="werk"] { --fase: var(--werk); }
-.tegel[data-fase="verlof"] { --fase: var(--verlof); }
-.tegel[data-fase="overbrugging"] { --fase: var(--overbrugging); }
-.tegel[data-fase="aow"] { --fase: var(--aow); }
-.tegel-kop { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
-.tegel h2 { font: 700 18px/1.2 var(--serif); margin: 0; }
-.wanneer { font: 600 13px/1 var(--font); color: var(--fase); background: var(--fase-zacht); padding: 6px 10px; border-radius: 999px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.groot { margin: 0; font: 700 34px/1.05 var(--serif); letter-spacing: -0.015em; font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; }
-.tegel-tekst { margin: 6px 0 0; color: var(--muted); font-size: 14px; line-height: 1.45; }
-.tegel-tekst .cijfer, .maat-onder .cijfer { color: var(--text); font-weight: 700; }
-.cijfer { font-family: var(--serif); font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; }
-.tegel-onder { margin-top: auto; }
-.tegel-onder:empty, .tegel-onder:not(:has(.tegel-schuif:not([hidden]))) { display: none; }
-
-/* Oordeel: over de volle breedte, met de streep in alle vier de fasekleuren */
-.oordeel { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 28px; align-items: center; padding: 26px 24px 22px; }
-.oordeel::before { background: linear-gradient(90deg, var(--werk) 0 25%, var(--verlof) 25% 50%, var(--overbrugging) 50% 75%, var(--aow) 75%); }
-.oordeel-zin { margin: 0; font: 400 24px/1.3 var(--serif); max-width: 28em; }
-.oordeel-zin .cijfer { font-weight: 700; }
-.vroegst { text-align: center; padding-left: 26px; border-left: 1px solid var(--line); }
-.vroegst .groot { font-size: 42px; }
-.vroegst .tegel-tekst { margin-top: 2px; }
-@media (max-width: 620px) {
-  .oordeel { grid-template-columns: minmax(0, 1fr); }
-  .oordeel-zin { font-size: 21px; }
-  .vroegst { text-align: left; padding-left: 0; border-left: 0; display: flex; align-items: baseline; gap: 10px; }
-}
-.lat { grid-column: 1 / -1; margin-top: 6px; }
-.lat-balk { position: relative; height: 16px; border-radius: 8px; overflow: hidden;
-  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--warn) 16%, var(--card)) 0 6px, color-mix(in srgb, var(--warn) 30%, var(--card)) 6px 8px); }
-.lat-vol { position: absolute; inset: 0 auto 0 0; background: var(--werk); transition: width .3s ease; }
-.lat-onder { display: flex; justify-content: space-between; gap: 12px; margin-top: 6px; font-size: 14px; color: var(--muted); }
-.lat-onder b { font: 700 16px var(--serif); color: var(--text); font-variant-numeric: tabular-nums lining-nums; }
-.lat-onder .min b { color: var(--warn); }
-.lat-onder .plus b { color: var(--good); }
-
-/* Kleine maatbalk in een tegel */
-.maat { margin-top: 14px; }
-.maat-balk { display: flex; gap: 2px; height: 10px; border-radius: 5px; overflow: hidden; background: var(--fase-zacht); }
-.maat-balk span { min-width: 0; transition: flex-grow .3s ease; }
-.maat-onder { display: flex; justify-content: space-between; gap: 10px; margin-top: 6px; font-size: 13px; color: var(--muted); }
-
-/* Schuif in een tegel: dezelfde invoer als links, in de kleur van de fase */
-.tegel-schuif { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
-.tegel-schuif + .tegel-schuif { border-top: 0; padding-top: 2px; }
-.tegel-schuif[hidden] { display: none; }
-.tegel-schuif label { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 15px; }
-.tegel-schuif output { font: 700 18px var(--serif); font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; }
-.tegel-schuif input { -webkit-appearance: none; appearance: none; width: 100%; height: 28px; margin: 2px 0 0; background: transparent; cursor: pointer; accent-color: var(--fase); }
-.tegel-schuif input::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--fase) 0 var(--pct, 0%), var(--line) var(--pct, 0%)); }
-.tegel-schuif input::-moz-range-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--fase) 0 var(--pct, 0%), var(--line) var(--pct, 0%)); }
-.tegel-schuif input::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; margin-top: -8px; border-radius: 50%; background: var(--card); border: 2px solid var(--fase); box-shadow: 0 1px 3px rgba(0,0,0,.25); }
-.tegel-schuif input::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: var(--card); border: 2px solid var(--fase); box-shadow: 0 1px 3px rgba(0,0,0,.25); }
-.tegel-schuif input:focus-visible { outline: 2px solid var(--fase); outline-offset: 2px; border-radius: 6px; }
-
-/* Donut: hoe je uitgaven na de AOW-leeftijd gedekt worden */
-.donut-rij { display: grid; grid-template-columns: 148px minmax(0, 1fr); gap: 14px; align-items: center; }
-@container (max-width: 290px) { .donut-rij { grid-template-columns: minmax(0, 1fr); justify-items: center; } .delen { width: 100%; } }
-.donut { position: relative; width: 148px; height: 148px; }
-.donut svg { width: 100%; height: 100%; transform: rotate(-90deg); }
-.donut circle { fill: none; stroke-width: 22; cursor: pointer; transition: stroke-dasharray .35s ease, stroke-dashoffset .35s ease, opacity .15s; }
-.donut circle.zacht { opacity: .28; }
-.donut-midden { position: absolute; inset: 24px; display: grid; place-content: center; text-align: center; pointer-events: none; }
-.donut-midden small { display: block; font-size: 12px; line-height: 1.25; color: var(--muted); }
-.donut-midden strong { display: block; margin: 2px 0; font: 700 19px/1.15 var(--serif); font-variant-numeric: tabular-nums lining-nums; }
-.delen { list-style: none; margin: 0; padding: 0; font-size: 14px; }
-.delen li { display: flex; align-items: baseline; gap: 7px; padding: 5px 4px; border-radius: 6px; cursor: pointer; }
-.delen li > span:first-of-type { flex: 1; white-space: nowrap; }
-.delen li .cijfer { font-weight: 700; }
-.delen li.aan { background: var(--fase-zacht); }
-.delen li:focus-visible { outline: 2px solid var(--fase); outline-offset: 1px; }
-.delen li.over { cursor: default; }
-.delen li.over i { background: var(--good); }
-.delen i { flex: none; width: 10px; height: 10px; border-radius: 3px; transform: translateY(1px); }
-@media (prefers-reduced-motion: reduce) { .lat-vol, .maat-balk span, .donut circle { transition: none; } }
-
 /* PDF: het levensplan op papier. Geen kaartjes, wit papier, de levenslijn als opening en de fasekleuren als enige versiering. */
 @media print {
   @page {
@@ -378,34 +284,6 @@ td.warn { color: var(--warn); }
   .pdf-groep dl div:first-child { border-top: 0; }
   .pdf-groep dt { font-size: 8.5pt; }
   .pdf-groep dd { margin: 0; font: 700 9.5pt/1.3 var(--serif); font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; }
-
-  /* Tabs bestaan niet op papier: alle tabbladen onder elkaar, zonder schuiven */
-  .tabs, .tegel-onder { display: none !important; }
-  .paneel, .paneel[hidden] { display: grid !important; gap: 4mm; }
-  .tegels { grid-template-columns: 1fr 1fr; gap: 4mm; margin-bottom: 8mm; }
-  .tegel { padding: 5mm 5mm 4mm; border: 0.75pt solid var(--line); border-radius: 3mm; break-inside: avoid; }
-  .tegel::before { height: 1.6mm; }
-  .tegel-kop { margin-bottom: 3mm; }
-  .tegel h2 { font-size: 11.5pt; }
-  .wanneer { font-size: 8pt; padding: 1.2mm 2.4mm; }
-  .groot { font-size: 20pt; }
-  .tegel-tekst { font-size: 8.5pt; }
-  .oordeel { padding: 6mm 6mm 5mm; }
-  .oordeel-zin { font-size: 14pt; }
-  .vroegst .groot { font-size: 26pt; }
-  .lat-balk { height: 3.5mm; }
-  .lat-onder, .maat-onder { font-size: 8.5pt; }
-  .lat-onder b { font-size: 10pt; }
-  .maat { margin-top: 3mm; }
-  .maat-balk { height: 2.5mm; }
-  .donut-rij { grid-template-columns: 30mm minmax(0, 1fr); gap: 4mm; }
-  .donut { width: 30mm; height: 30mm; }
-  .donut-midden { inset: 5mm; }
-  .donut-midden strong { font-size: 11pt; }
-  .donut-midden small { font-size: 6.5pt; }
-  .delen { font-size: 9pt; }
-  .delen li { padding: 0.8mm 0; }
-  #paneel-grafiek { break-before: page; }
 
   /* Laatste bijlage: het vermogen per jaar, compact genoeg voor één pagina */
   .pdf-jaren { break-before: page; }

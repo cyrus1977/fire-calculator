@@ -215,7 +215,7 @@
     const nu = F.opDatum(p, ...vandaag()).leeftijd;
     if (p.stopleeftijd < nu && k !== 'geboortejaar') { p.stopleeftijd = nu; if (bron !== 'getal' || k !== 'stopleeftijd') toonVeld('stopleeftijd'); }
     if (p.eindleeftijd <= p.stopleeftijd) { p.eindleeftijd = p.stopleeftijd + 1; toonVeld('eindleeftijd'); }
-    if (bron === 'schuif' || bron === 'tegel') toonVeld(k);
+    if (bron === 'schuif') toonVeld(k);
     else if (bron === 'getal') document.querySelector(`.field[data-key="${k}"] input[type=range]`).value = p[k];
     bewaar();
     plan();
@@ -274,7 +274,16 @@
     zichtbaarheid();
     const u = F.bereken(c);
     const stop = c.stopleeftijd;
+    const tekort = -u.verschil;
     const w = (alleen, samen) => c.partner ? samen : alleen;
+    const status = u.haalbaar
+      ? `<p class="status good"><span aria-hidden="true">✓</span> Op deze koers ${w(`kun je op ${stop} stoppen`, `kunnen jullie samen stoppen als jij ${stop} bent`)}, met ${geld(u.verschil)} speling.</p>`
+      : `<p class="status warn"><span aria-hidden="true">!</span> Op deze koers ${w(`kom je op ${stop}`, 'komen jullie samen')} ${geld(tekort)} tekort.</p>`;
+
+    const vroeg = u.vroegste == null
+      ? `Vóór ${F.MAX_LEEFTIJD} lukt het niet met deze inleg.`
+      : u.vroegste <= c.leeftijd ? 'Nu al.' : w(`Op ${u.vroegste} jaar.`, `Als jij ${u.vroegste} bent.`);
+
     // AOW (en pensioen) van jullie samen, in jouw leeftijd.
     let samenTekst = '';
     if (c.partner && c.aow > 0 && c.aow2 > 0) {
@@ -291,11 +300,65 @@
 
     const ob = u.opbouw, obTot = ob.overbrugging + ob.aanvulling || 1;
     const grens = Math.round(u.eersteInkomen * 10) / 10;
+    const vl = u.verlof.filter(x => x.uren > 0);
     const uitDienst = een(Math.min(...u.verlof.map(x => x.uitDienst)));
-    bouwUitkomst();
-    zetHtml('afdruk-kop', afdrukKop(u));
-    tekenTegels(u);
-    zetHtml('paneel-grafiek', `
+    const alles = een(Math.max(...u.verlof.map(x => x.uitDienst)));
+    const weken = x => getal.format(Math.round(x.uren / (x.wie === 2 ? c.urenPerWeek2 : c.urenPerWeek)));
+    const wieTekst = x => (x.wie === 1 ? (c.partner ? 'Jij hebt' : 'Je hebt') : 'Je partner heeft') +
+      ` dan ${getal.format(Math.round(x.uren))} uur IKB-spaarverlof${x.uren >= x.max - 0.5 ? ' (het maximum)' : ''}: ${weken(x)} weken met behoud van salaris.`;
+    let verlofTekst = '';
+    if (vl.length) {
+      verlofTekst = `<p class="verlof">${vl.map(wieTekst).join(' ')} ` + (c.partner
+        ? `Zolang een van jullie met verlof is, dekt dat salaris de helft van de uitgaven. Vanaf je ${getal.format(alles)}e betaalt het vermogen alles.</p>`
+        : `Je stopt op ${stop} met werken, maar je vermogen hoeft pas vanaf ${getal.format(alles)} jaar te betalen.</p>`);
+    }
+    const partnerTekst = c.partner
+      ? `<p class="hero-sub">Jullie stoppen tegelijk: jij bent dan ${stop}, je partner ${stop + c.verschil2}.</p>` : '';
+
+    document.getElementById('uitkomst').innerHTML = `
+      ${afdrukKop(u)}
+      <section class="card hero">
+        <p class="hero-label">${w(`Nodig op je ${stop}e`, 'Samen nodig als jullie stoppen')}</p>
+        <p class="hero-num">${geld(u.nodig)}</p>
+        <p class="hero-sub">${w(`Verwacht op je ${stop}e`, 'Jullie verwachte vermogen dan')}: <strong>${geld(u.verwacht)}</strong></p>
+        ${partnerTekst}
+        ${status}
+        ${verlofTekst}
+      </section>
+
+      <div class="tiles">
+        <section class="card tile">
+          <p class="tile-label">${w(`Nodige inleg om op ${stop} te stoppen`, 'Samen in te leggen om dan te stoppen')}</p>
+          <p class="tile-num">${Number.isFinite(u.nodigeInleg) ? geld(u.nodigeInleg) + '<small> /mnd</small>' : 'niet haalbaar'}</p>
+          <p class="tile-sub">Nu ${geld(c.inleg)} per maand</p>
+        </section>
+        <section class="card tile">
+          <p class="tile-label">${w('Vroegst mogelijke stopleeftijd', 'Vroegst samen stoppen')}</p>
+          <p class="tile-num">${vroeg}</p>
+          <p class="tile-sub">${w('Met je huidige inleg', 'Met jullie huidige inleg')}</p>
+        </section>
+        <section class="card tile">
+          <p class="tile-label">Reëel rendement</p>
+          <p class="tile-num">${pct.format(u.reeel)}</p>
+          <p class="tile-sub">Na kosten en inflatie, vóór box 3</p>
+        </section>
+      </div>
+
+      <section class="card">
+        <h2>Waar het geld voor nodig is</h2>
+        <div class="split" role="img" aria-label="Overbrugging ${pct.format(ob.overbrugging / obTot)}, aanvulling ${pct.format(ob.aanvulling / obTot)}">
+          <span class="seg seg-a" style="flex:${ob.overbrugging}"></span><span class="seg seg-b" style="flex:${ob.aanvulling}"></span>
+        </div>
+        <dl class="list">
+          <div><dt><i class="sw sw-a"></i>Overbrugging ${getal.format(Math.min(uitDienst, grens))}–${getal.format(grens)}: ${c.partner ? 'jullie leven van jullie' : 'je leeft van je'} vermogen</dt><dd>${geld(ob.overbrugging)}</dd></div>
+          <div><dt><i class="sw sw-b"></i>Aanvulling vanaf ${getal.format(grens)}: het deel dat AOW en pensioen${c.partner ? ' van jullie samen' : ''} niet dekken</dt><dd>${geld(ob.aanvulling)}</dd></div>
+          ${ob.eenmalig > 0 ? `<div><dt>Eenmalig bedrag op je ${Math.round(c.eenmaligLeeftijd)}e: telt nu mee voor</dt><dd>−${geld(ob.eenmalig)}</dd></div>` : ''}
+          <div class="sub"><dt>${ob.eenmalig > 0 ? 'Box 3-belasting, en genoeg om rond te komen tot het bedrag binnenkomt' : 'Box 3-belasting komt hier nog bij'}</dt><dd>${geld(u.nodig - obTot + ob.eenmalig)}</dd></div>
+        </dl>
+        ${samenTekst}
+        <p class="note">Ter vergelijking: met de klassieke ${getal.format(c.opnamePct)}%-regel, zonder AOW en pensioen en voor altijd, zou${w(' je', 'den jullie')} ${geld(u.vuistregel)} nodig hebben.</p>
+      </section>
+
       <section class="card">
         <h2>${w('Je vermogen', 'Jullie vermogen')} door de jaren</h2>
         <div class="legend">
@@ -315,21 +378,6 @@
       <section class="card">
         <h2>Wat als het rendement tegenvalt?</h2>
         ${tabelRendement()}
-      </section>`);
-    zetHtml('paneel-uitleg', `
-      <section class="card">
-        <h2>Waar het geld voor nodig is</h2>
-        <div class="split" role="img" aria-label="Overbrugging ${pct.format(ob.overbrugging / obTot)}, aanvulling ${pct.format(ob.aanvulling / obTot)}">
-          <span class="seg seg-a" style="flex:${ob.overbrugging}"></span><span class="seg seg-b" style="flex:${ob.aanvulling}"></span>
-        </div>
-        <dl class="list">
-          <div><dt><i class="sw sw-a"></i>Overbrugging ${getal.format(Math.min(uitDienst, grens))}–${getal.format(grens)}: ${c.partner ? 'jullie leven van jullie' : 'je leeft van je'} vermogen</dt><dd>${geld(ob.overbrugging)}</dd></div>
-          <div><dt><i class="sw sw-b"></i>Aanvulling vanaf ${getal.format(grens)}: het deel dat AOW en pensioen${c.partner ? ' van jullie samen' : ''} niet dekken</dt><dd>${geld(ob.aanvulling)}</dd></div>
-          ${ob.eenmalig > 0 ? `<div><dt>Eenmalig bedrag op je ${Math.round(c.eenmaligLeeftijd)}e: telt nu mee voor</dt><dd>−${geld(ob.eenmalig)}</dd></div>` : ''}
-          <div class="sub"><dt>${ob.eenmalig > 0 ? 'Box 3-belasting, en genoeg om rond te komen tot het bedrag binnenkomt' : 'Box 3-belasting komt hier nog bij'}</dt><dd>${geld(u.nodig - obTot + ob.eenmalig)}</dd></div>
-        </dl>
-        ${samenTekst}
-        <p class="note">Ter vergelijking: met de klassieke ${getal.format(c.opnamePct)}%-regel, zonder AOW en pensioen en voor altijd, zou${w(' je', 'den jullie')} ${geld(u.vuistregel)} nodig hebben.</p>
       </section>
 
       <section class="card werkwijze">
@@ -345,8 +393,8 @@
           ${c.eenmalig > 0 ? `<li>Het eenmalige bedrag van ${geld(c.eenmalig)} komt aan het begin van het jaar waarin jij ${Math.max(c.leeftijd, Math.round(c.eenmaligLeeftijd))} bent bij het vermogen en wordt daarna belegd. ${Math.round(c.eenmaligLeeftijd) > c.stopleeftijd ? 'Omdat het na het stoppen komt, verlaagt het wat je bij het stoppen nodig hebt; tot het binnenkomt moet je vermogen het wel redden.' : 'Omdat het vóór of op het stoppen komt, zit het in je verwachte vermogen.'}</li>` : ''}
           <li>Niet meegenomen: je huis (overwaarde of aflossen), ${c.eenmalig > 0 ? '' : 'erfenissen, '}lijfrente of andere fiscale potjes, en dat je uitgaven met de jaren kunnen veranderen.</li>
         </ul>
-      </section>`);
-    zetHtml('afdruk-bijlage', afdrukBijlage(u));
+      </section>
+      ${afdrukBijlage(u)}`;
 
     tekenGrafiek(u);
     tekenLevenslijn(u);
@@ -357,199 +405,6 @@
       `<span><small>Nodig op ${stop}</small>${kort(u.nodig)}</span>` +
       `<span><small>Verwacht</small>${kort(u.verwacht)}</span>` +
       `<span class="${u.haalbaar ? 'good' : 'warn'}"><small>${u.haalbaar ? 'Speling' : 'Tekort'}</small>${kort(Math.abs(u.verschil))}</span>`;
-  }
-
-  // ---------- Uitkomst: tabs met tegels ----------
-
-  // Drie tabbladen. De opbouw staat er één keer; daarna wordt alleen de inhoud bijgewerkt,
-  // zodat een schuif in een tegel die je vasthebt niet onder je vinger verdwijnt.
-  const TABS = [
-    { id: 'overzicht', naam: 'Overzicht' },
-    { id: 'grafiek', naam: 'Door de jaren' },
-    { id: 'uitleg', naam: 'Opbouw en uitleg' }
-  ];
-  // Schuiven in de tegels: dezelfde invoer als links, alleen dichter bij de uitkomst.
-  const TEGELSCHUIVEN = {
-    stopleeftijd: v => v + ' jaar',
-    inleg: v => geld(v),
-    ikbExtra: v => getal.format(v) + ' uur',
-    uitgaven: v => geld(v),
-    pensioen: v => geld(v)
-  };
-  let tabNu = (() => { try { return localStorage.getItem('fire.tab') || 'overzicht'; } catch (e) { return 'overzicht'; } })();
-  if (!TABS.some(t => t.id === tabNu)) tabNu = 'overzicht';
-  let donutKeuze = null; // het deel van de donut dat je aanwijst
-
-  const zetHtml = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
-
-  function tegelSchuif(k) {
-    const d = VELDEN[k];
-    return `<div class="tegel-schuif" data-schuif="${k}"><label for="t-${k}">${esc(d.label)}<output id="to-${k}"></output></label>` +
-      `<input type="range" id="t-${k}" data-tegel="${k}" min="${d.min}" max="${d.max}" step="${d.step}"></div>`;
-  }
-
-  function bouwUitkomst() {
-    const box = document.getElementById('uitkomst');
-    if (box.dataset.gebouwd) return;
-    box.dataset.gebouwd = '1';
-    box.innerHTML = `
-      <div id="afdruk-kop"></div>
-      <div class="tabs" role="tablist" aria-label="Uitkomst">${TABS.map(t =>
-        `<button type="button" role="tab" id="tab-${t.id}" aria-controls="paneel-${t.id}">${t.naam}</button>`).join('')}</div>
-      <section class="paneel tegels" role="tabpanel" id="paneel-overzicht" aria-labelledby="tab-overzicht">
-        <section class="tegel oordeel" id="t-oordeel" aria-live="polite"></section>
-        <section class="tegel" data-fase="werk"><div class="tegel-kop"><h2>Werken</h2><span class="wanneer" id="w-werk"></span></div>
-          <div id="t-werk"></div><div class="tegel-onder">${tegelSchuif('stopleeftijd')}${tegelSchuif('inleg')}</div></section>
-        <section class="tegel" data-fase="verlof"><div class="tegel-kop"><h2>Spaarverlof</h2><span class="wanneer" id="w-verlof"></span></div>
-          <div id="t-verlof"></div><div class="tegel-onder">${tegelSchuif('ikbExtra')}</div></section>
-        <section class="tegel" data-fase="overbrugging"><div class="tegel-kop"><h2 id="h-overbrugging">Leven van je vermogen</h2><span class="wanneer" id="w-overbrugging"></span></div>
-          <div id="t-overbrugging"></div><div class="tegel-onder">${tegelSchuif('uitgaven')}</div></section>
-        <section class="tegel" data-fase="aow"><div class="tegel-kop"><h2 id="h-aow">AOW en pensioen</h2><span class="wanneer" id="w-aow"></span></div>
-          <div id="t-aow"></div><div class="tegel-onder">${tegelSchuif('pensioen')}</div></section>
-      </section>
-      <section class="paneel" role="tabpanel" id="paneel-grafiek" aria-labelledby="tab-grafiek"></section>
-      <section class="paneel" role="tabpanel" id="paneel-uitleg" aria-labelledby="tab-uitleg"></section>
-      <div id="afdruk-bijlage"></div>`;
-
-    const knoppen = [...box.querySelectorAll('[role=tab]')];
-    const kies = (id, focus) => {
-      tabNu = id;
-      try { localStorage.setItem('fire.tab', id); } catch (e) { /* privé-modus */ }
-      toonTab();
-      if (focus) document.getElementById('tab-' + id).focus();
-      if (id === 'grafiek') plan(); // de grafiek rekent met de breedte die hij nu pas krijgt
-    };
-    knoppen.forEach((k, i) => {
-      k.addEventListener('click', () => kies(TABS[i].id));
-      k.addEventListener('keydown', e => {
-        const stap = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-        if (stap) { e.preventDefault(); kies(TABS[(i + stap + TABS.length) % TABS.length].id, true); }
-        if (e.key === 'Home') { e.preventDefault(); kies(TABS[0].id, true); }
-        if (e.key === 'End') { e.preventDefault(); kies(TABS[TABS.length - 1].id, true); }
-      });
-    });
-    box.addEventListener('input', e => {
-      const k = e.target.dataset.tegel;
-      if (k) zet(k, Number(e.target.value), 'tegel');
-    });
-    // Donut: aanwijzen met de muis, aantikken op iPhone en iPad, of met Tab naar een regel van de legenda.
-    const aow = document.getElementById('t-aow');
-    const wijs = k => { if (donutKeuze !== k) { donutKeuze = k; plan(); } };
-    aow.addEventListener('pointerover', e => { const el = e.target.closest('[data-deel]'); if (el && e.pointerType === 'mouse') wijs(el.dataset.deel); });
-    aow.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') wijs(null); });
-    aow.addEventListener('click', e => { const el = e.target.closest('[data-deel]'); wijs(el && donutKeuze !== el.dataset.deel ? el.dataset.deel : null); });
-    aow.addEventListener('keydown', e => {
-      const el = e.target.closest('[data-deel]');
-      if (el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); wijs(donutKeuze !== el.dataset.deel ? el.dataset.deel : null); }
-    });
-    toonTab();
-  }
-
-  function toonTab() {
-    TABS.forEach(t => {
-      const knop = document.getElementById('tab-' + t.id), aan = t.id === tabNu;
-      knop.setAttribute('aria-selected', String(aan));
-      knop.tabIndex = aan ? 0 : -1;
-      document.getElementById('paneel-' + t.id).hidden = !aan;
-    });
-  }
-
-  function tekenTegels(u) {
-    const stop = c.stopleeftijd, w = (alleen, samen) => c.partner ? samen : alleen;
-    const verlofEind = Math.max(stop, ...u.verlof.map(x => x.uitDienst));
-    const aowStart = Math.min(u.horizon, Math.max(verlofEind, u.eersteInkomen));
-    const ob = u.opbouw;
-    const cijfer = v => `<span class="cijfer">${v}</span>`;
-
-    // Oordeel
-    const vroeg = u.vroegste == null ? '–' : u.vroegste <= c.leeftijd ? 'nu' : String(u.vroegste);
-    const zin = (c.partner
-      ? `Als jullie stoppen, jij op ${stop} en je partner op ${stop + c.verschil2}, hebben jullie samen ${cijfer(geld(u.nodig))} nodig. `
-      : `Op je ${stop}e heb je ${cijfer(geld(u.nodig))} nodig. `) +
-      (u.haalbaar ? `Dat ${w('haal je', 'halen jullie')}, met ${cijfer(geld(u.verschil))} over.` : `${w('Je komt', 'Jullie komen')} ${cijfer(geld(-u.verschil))} tekort.`);
-    zetHtml('t-oordeel', `
-      <p class="oordeel-zin">${zin}</p>
-      <div class="vroegst"><p class="groot">${vroeg}</p><p class="tegel-tekst">${u.vroegste == null ? `niet vóór ${F.MAX_LEEFTIJD}` : w('vroegst stoppen', 'vroegst samen stoppen')}</p></div>
-      <div class="lat" role="img" aria-label="Verwacht ${geld(u.verwacht)} van de nodige ${geld(u.nodig)}">
-        <div class="lat-balk"><div class="lat-vol" style="width:${Math.min(100, u.verwacht / Math.max(1, u.nodig, u.verwacht) * 100)}%"></div></div>
-        <div class="lat-onder"><span>Verwacht <b>${geld(u.verwacht)}</b></span>${u.haalbaar
-          ? `<span class="plus">Over <b>${geld(u.verschil)}</b></span>` : `<span class="min">Tekort <b>${geld(-u.verschil)}</b></span>`}</div>
-      </div>`);
-
-    // Werken
-    zetHtml('w-werk', `${c.leeftijd}–${stop} jaar`);
-    zetHtml('t-werk', `<p class="groot">${geld(u.verwacht)}</p><p class="tegel-tekst">${w('je verwachte vermogen', 'jullie verwachte vermogen')} op ${w(`je ${stop}e`, `jouw ${stop}e`)}. ` +
-      (u.haalbaar ? 'Genoeg om te stoppen.' : Number.isFinite(u.nodigeInleg)
-        ? `Om het te halen is ${cijfer(geld(u.nodigeInleg))} per maand inleg nodig.` : 'Met meer inleg alleen lukt het niet.') + `</p>`);
-
-    // Spaarverlof (van jou, en van je partner als die het heeft)
-    const ik = u.verlof[0], ander = u.verlof[1];
-    const weken = x => Math.round(x.uren / ((x.wie === 2 ? c.urenPerWeek2 : c.urenPerWeek) || 36));
-    const heeftIkb = ik.uren > 0 || (ander && ander.uren > 0);
-    document.querySelector('[data-schuif="ikbExtra"]').hidden = !(c.ikbPerJaar > 0 || c.ikbSaldo > 0);
-    zetHtml('w-verlof', ik.jaren > 0 ? `${stop}–${getal.format(een(ik.uitDienst))} jaar` : 'geen');
-    zetHtml('t-verlof', heeftIkb
-      ? `<p class="groot">${getal.format(weken(ik))} weken</p><p class="tegel-tekst">${w('met doorbetaald salaris. Je vermogen hoeft pas daarna te betalen.',
-          'jouw verlof met doorbetaald salaris.' + (ander && ander.uren > 0 ? ` Je partner heeft ${cijfer(getal.format(weken(ander)) + ' weken')}.` : '') + ' Zolang een van jullie met verlof is, dekt dat de helft van de uitgaven.')}</p>
-        <div class="maat"><div class="maat-balk"><span style="flex-grow:${ik.uren};background:var(--verlof)"></span><span style="flex-grow:${Math.max(0, ik.max - ik.uren)}"></span></div>
-        <div class="maat-onder"><span>${cijfer(getal.format(Math.round(ik.uren)))} uur gespaard</span><span>maximaal ${cijfer(getal.format(Math.round(ik.max)))}</span></div></div>`
-      : `<p class="groot">Geen</p><p class="tegel-tekst">Werk je bij het Rijk, vul dan links bij Spaarverlof je IKB-uren in.</p>`);
-
-    // Leven van je vermogen
-    zetHtml('h-overbrugging', w('Leven van je vermogen', 'Leven van jullie vermogen'));
-    zetHtml('w-overbrugging', aowStart > verlofEind ? `${getal.format(een(verlofEind))}–${getal.format(een(aowStart))} jaar` : 'niet nodig');
-    zetHtml('t-overbrugging', `<p class="groot">${geld(ob.overbrugging)}</p><p class="tegel-tekst">om ${cijfer(getal.format(een(Math.max(0, aowStart - verlofEind))))} jaar te overbruggen tot AOW en pensioen.` +
-      (ob.eenmalig > 0 ? ` Het eenmalige bedrag op ${w('je', 'jouw')} ${Math.round(c.eenmaligLeeftijd)}e scheelt ${cijfer(geld(ob.eenmalig))}.` : '') + `</p>
-      <div class="maat"><div class="maat-balk"><span style="flex-grow:${ob.overbrugging};background:var(--overbrugging)"></span><span style="flex-grow:${ob.aanvulling};background:var(--aow-zacht)"></span></div>
-      <div class="maat-onder"><span>overbrugging</span><span>daarna aanvulling ${cijfer(geld(ob.aanvulling))}</span></div></div>`);
-
-    // AOW en pensioen: hoe je maandelijkse uitgaven straks gedekt worden
-    const aowSom = c.aow + (c.partner ? c.aow2 : 0), pensSom = u.pensioen + (c.partner ? u.pensioen2 : 0);
-    const totaal = Math.max(1, c.uitgaven);
-    const delen = [
-      { k: 'aow', naam: 'AOW', bedrag: Math.min(aowSom, totaal), kleur: 'var(--aow)' },
-      { k: 'pensioen', naam: 'Pensioen', bedrag: Math.max(0, Math.min(totaal, aowSom + pensSom) - Math.min(aowSom, totaal)), kleur: 'var(--aow-zacht)' },
-      { k: 'vermogen', naam: 'Uit vermogen', bedrag: Math.max(0, totaal - aowSom - pensSom), kleur: 'var(--overbrugging)' }
-    ];
-    const over = Math.max(0, aowSom + pensSom - totaal);
-    const R = 70, O = 2 * Math.PI * R;
-    let start = 0;
-    const bogen = delen.map(d => {
-      const lengte = d.bedrag / totaal * O, zicht = Math.max(0, lengte - (d.bedrag > 0 ? 3 : 0));
-      const html = `<circle data-deel="${d.k}" r="${R}" cx="95" cy="95" stroke="${d.kleur}" stroke-dasharray="${zicht} ${O}" stroke-dashoffset="${-start}"` +
-        `${donutKeuze && donutKeuze !== d.k ? ' class="zacht"' : ''}><title>${d.naam}: ${geld(d.bedrag)}</title></circle>`;
-      start += lengte;
-      return html;
-    }).join('');
-    const keuze = delen.find(d => d.k === donutKeuze);
-    const midden = keuze
-      ? `<small>${keuze.naam}</small><strong>${geld(keuze.bedrag)}</strong><small>${Math.round(keuze.bedrag / totaal * 100)}% van de uitgaven</small>`
-      : `<small>${w('je uitgaven', 'jullie uitgaven')}</small><strong>${geld(c.uitgaven)}</strong><small>per maand</small>`;
-    const hulp = F.pensioenSchatting(c, stop, 1) != null;
-    document.querySelector('[data-schuif="pensioen"]').hidden = hulp;
-    zetHtml('h-aow', w('AOW en pensioen', 'Jullie AOW en pensioen'));
-    zetHtml('w-aow', `vanaf ${getal.format(een(aowStart))} jaar`);
-    zetHtml('t-aow', `<div class="donut-rij">
-        <div class="donut"><svg viewBox="0 0 190 190" role="img" aria-label="${w('Je', 'Jullie')} uitgaven na de AOW-leeftijd: ${delen.map(d => `${d.naam} ${geld(d.bedrag)}`).join(', ')}">${bogen}</svg>
-          <div class="donut-midden">${midden}</div></div>
-        <ul class="delen">${delen.filter(d => d.bedrag > 0).map(d => `<li data-deel="${d.k}" tabindex="0" class="${donutKeuze === d.k ? 'aan' : ''}"><i style="background:${d.kleur}"></i><span>${d.naam}</span>${cijfer(geld(d.bedrag))}</li>`).join('')}` +
-          (over > 0 ? `<li class="over"><i></i><span>Over</span>${cijfer(geld(over))}</li>` : '') + `</ul>
-      </div>` + (c.partner && c.aow > 0 && c.aow2 > 0 && Math.abs((c.aowLeeftijd2 - c.verschil2) - c.aowLeeftijd) >= 0.25
-        ? `<p class="tegel-tekst">Zodra jullie allebei AOW hebben, als jij ${getal.format(Math.max(c.aowLeeftijd, c.aowLeeftijd2 - c.verschil2))} bent.</p>` : '') +
-      (hulp ? `<p class="tegel-tekst">Pensioen geschat uit je bedragen van mijnpensioenoverzicht.nl.</p>` : ''));
-
-    // Schuiven in de tegels gelijk houden met de invoer links
-    for (const k of Object.keys(TEGELSCHUIVEN)) {
-      const d = VELDEN[k], el = document.getElementById('t-' + k);
-      if (document.activeElement !== el) el.value = p[k];
-      el.style.setProperty('--pct', Math.min(100, Math.max(0, (p[k] - d.min) / (d.max - d.min) * 100)) + '%');
-      document.getElementById('to-' + k).textContent = TEGELSCHUIVEN[k](p[k]);
-    }
-    document.querySelector('label[for="t-ikbExtra"]').firstChild.textContent = 'Compensatie-uren per jaar';
-    document.querySelector('label[for="t-inleg"]').firstChild.textContent = w('Inleg per maand', 'Jullie inleg per maand');
-    document.querySelector('label[for="t-stopleeftijd"]').firstChild.textContent = w('Stoppen op', 'Samen stoppen, jij bent dan');
-    document.querySelector('label[for="t-uitgaven"]').firstChild.textContent = w('Uitgaven per maand', 'Jullie uitgaven per maand');
-    document.querySelector('label[for="t-pensioen"]').firstChild.textContent = w('Pensioen per maand (netto)', 'Jouw pensioen per maand (netto)');
   }
 
   // Alleen in de PDF: een kop met datum, voor wie het is en de levenslijn op volle breedte.
@@ -677,7 +532,7 @@
 
   function tekenGrafiek(u) {
     const box = document.getElementById('grafiek');
-    const W = Math.max(300, box.clientWidth || (document.getElementById('uitkomst').clientWidth - 34) || 600), H = 280;
+    const W = Math.max(300, box.clientWidth || 600), H = 280;
     const m = { l: 64, r: 12, t: 12, b: 30 };
     const a = u.pad.punten, b = u.padNodig.punten;
     const x0 = c.leeftijd, x1 = u.horizon;
