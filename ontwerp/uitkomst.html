@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voorstel uitkomst – FIRE-calculator</title>
+<style>
+@font-face { font-family: 'Atkinson Hyperlegible Next'; font-weight: 200 800; src: url(../fonts/atkinson-next-latin.woff2) format('woff2'); }
+:root {
+  --bg: #eef1ec; --sheet: #fbfcfa; --text: #1d2b25; --muted: #5d6b64; --line: #d9dfd8;
+  --werk: #2f6b55; --verlof: #a8701a; --overbrugging: #45679a; --aow: #7b4f7c;
+  --tekort: #a3560c; --tekort-licht: #f3e4d2; --good: #2c7a4b;
+  --font: 'Atkinson Hyperlegible Next', -apple-system, system-ui, sans-serif;
+  --serif: Charter, 'Bitstream Charter', 'Iowan Old Style', Georgia, serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 var(--font); }
+.vel { max-width: 720px; margin: 32px auto; background: var(--sheet); border-radius: 14px; padding: 36px 40px 40px; }
+@media (max-width: 640px) { .vel { margin: 0; border-radius: 0; padding: 24px 18px 32px; } }
+.cijfer { font-family: var(--serif); font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; }
+
+/* De uitspraak: twee zinnen, de tweede in de kleur van de uitkomst */
+.uitspraak { font: 400 30px/1.25 var(--serif); margin: 0 0 26px; max-width: 24em; letter-spacing: -0.005em; }
+.uitspraak strong { font-weight: 700; }
+.uitspraak span { display: block; color: var(--muted); }
+@media (max-width: 640px) { .uitspraak { font-size: 24px; } }
+
+/* Meetlat: één balk op schaal van wat nodig is */
+.lat { margin: 0 0 8px; }
+.lat-balk { position: relative; height: 34px; border-radius: 6px; background: repeating-linear-gradient(135deg, var(--tekort-licht) 0 6px, #ead3b9 6px 8px); overflow: hidden; }
+.lat-vol { position: absolute; inset: 0 auto 0 0; background: var(--werk); border-radius: 6px 0 0 6px; }
+.lat-vol.genoeg { border-radius: 6px; }
+.lat-onder { position: relative; height: 40px; margin-top: 6px; font-size: 14px; color: var(--muted); }
+.lat-onder > div { position: absolute; top: 0; }
+.lat-onder b { display: block; font: 700 17px/1.2 var(--serif); color: var(--text); font-variant-numeric: tabular-nums lining-nums; }
+.lat-onder .rechts { right: 0; text-align: right; }
+.lat-onder .tekort b { color: var(--tekort); }
+
+/* Hendels: drie manieren om het rond te krijgen */
+h2 { font: 700 20px/1.2 var(--serif); margin: 38px 0 4px; }
+.sub { margin: 0 0 16px; color: var(--muted); }
+.hendels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; border-top: 2px solid var(--text); }
+@media (max-width: 640px) { .hendels { grid-template-columns: 1fr; } }
+.hendel { padding: 14px 18px 4px 0; }
+.hendel + .hendel { padding-left: 18px; border-left: 1px solid var(--line); }
+@media (max-width: 640px) { .hendel + .hendel { padding-left: 0; border-left: 0; border-top: 1px solid var(--line); } }
+.hendel p { margin: 0; }
+.hendel .wat { font-size: 15px; }
+.hendel .hoeveel { font: 700 26px/1.2 var(--serif); margin: 4px 0 2px; font-variant-numeric: tabular-nums lining-nums; }
+.hendel .hoeveel small { font: 400 15px var(--font); color: var(--muted); }
+.hendel .nu { font-size: 14px; color: var(--muted); }
+
+/* Grafiek met de levenslijn als tijdas */
+.grafiek svg { display: block; width: 100%; height: auto; overflow: visible; }
+.grafiek .grid { stroke: var(--line); }
+.grafiek .tick { fill: var(--muted); font: 12px var(--serif); }
+.grafiek .verwacht { fill: none; stroke: var(--text); stroke-width: 2.25; stroke-linejoin: round; }
+.grafiek .nodig { fill: none; stroke: var(--muted); stroke-width: 1.75; stroke-dasharray: 5 4; }
+.grafiek .fasenaam { font: 12px var(--font); fill: var(--text); }
+.legenda { display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: 14px; margin: 0 0 10px; }
+.legenda i { display: inline-block; width: 18px; vertical-align: middle; margin-right: 6px; border-top: 2.25px solid var(--text); }
+.legenda i.s { border-top: 1.75px dashed var(--muted); }
+.noot { margin: 28px 0 0; font-size: 14px; color: var(--muted); max-width: 60ch; }
+</style>
+</head>
+<body>
+<main class="vel" id="vel"></main>
+<script src="../fire.js"></script>
+<script>
+  // Voorstel met de echte rekenkern en de voorbeeldbedragen.
+  const F = window.FIRE;
+  const d = new Date();
+  const c = F.opDatum({ ...F.DEFAULTS }, d.getFullYear(), d.getMonth() + 1);
+  const u = F.bereken(c);
+  const euro = new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+  const geld = v => euro.format(Math.round(v));
+  const stop = c.stopleeftijd;
+
+  // Hoeveel minder uitgeven om op tijd te stoppen (bisectie op de uitgaven).
+  let lo = 0, hi = c.uitgaven;
+  for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; F.haalbaar({ ...c, uitgaven: m }, stop) ? lo = m : hi = m; }
+  const uitgavenOk = Math.floor(lo / 10) * 10;
+
+  const schaal = Math.max(u.nodig, u.verwacht);
+  const pctVol = u.verwacht / schaal * 100;
+  const tekort = u.nodig - u.verwacht;
+
+  const uitspraak = u.haalbaar
+    ? `Op je ${stop}e heb je <strong class="cijfer">${geld(u.nodig)}</strong> nodig. <span>Je komt uit op <strong class="cijfer">${geld(u.verwacht)}</strong>, dat is genoeg.</span>`
+    : `Op je ${stop}e heb je <strong class="cijfer">${geld(u.nodig)}</strong> nodig. <span>Je komt uit op <strong class="cijfer">${geld(u.verwacht)}</strong>.</span>`;
+
+  const hendels = u.haalbaar ? '' : `
+    <h2>Zo krijg je het rond</h2>
+    <p class="sub">Eén van deze drie is genoeg. Combineren mag ook.</p>
+    <div class="hendels">
+      <div class="hendel"><p class="wat">Meer inleggen</p><p class="hoeveel">${geld(u.nodigeInleg)}<small> per maand</small></p><p class="nu">Nu <span class="cijfer">${geld(c.inleg)}</span></p></div>
+      <div class="hendel"><p class="wat">Later stoppen</p><p class="hoeveel">op ${u.vroegste}<small> jaar</small></p><p class="nu">Met je huidige inleg</p></div>
+      <div class="hendel"><p class="wat">Minder uitgeven</p><p class="hoeveel">${geld(uitgavenOk)}<small> per maand</small></p><p class="nu">Nu <span class="cijfer">${geld(c.uitgaven)}</span></p></div>
+    </div>`;
+
+  // Grafiek: vermogen per jaar, met de fasen van de levenslijn als band onder de tijdas.
+  const W = 640, H = 300, m = { l: 56, r: 8, t: 10, b: 62 };
+  const a = u.pad.punten, b = u.padNodig.punten, x0 = c.leeftijd, x1 = u.horizon;
+  const yMax = Math.ceil(Math.max(...a.map(p => p.vermogen), ...b.map(p => p.vermogen)) / 200000) * 200000;
+  const X = v => m.l + (v - x0) / (x1 - x0) * (W - m.l - m.r);
+  const Y = v => m.t + (1 - v / yMax) * (H - m.t - m.b);
+  const lijn = pts => pts.map((p, i) => `${i ? 'L' : 'M'}${X(p.leeftijd).toFixed(1)},${Y(p.vermogen).toFixed(1)}`).join('');
+  let grid = '';
+  for (let v = 0; v <= yMax; v += 200000) grid += `<line class="grid" x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}"/><text class="tick" x="${m.l - 8}" y="${Y(v) + 4}" text-anchor="end">${v ? '€ ' + v / 1000 + 'k' : '€ 0'}</text>`;
+  const verlofEind = Math.max(stop, ...u.verlof.map(x => x.uitDienst));
+  const aowStart = Math.min(x1, Math.max(verlofEind, u.eersteInkomen));
+  const fasen = [
+    ['werken', 'var(--werk)', x0, stop], ['verlof', 'var(--verlof)', stop, verlofEind],
+    ['vermogen', 'var(--overbrugging)', verlofEind, aowStart], ['AOW en pensioen', 'var(--aow)', aowStart, x1]
+  ].filter(f => f[3] - f[2] > 0.05);
+  const bandY = H - m.b + 8;
+  const band = fasen.map(([naam, kleur, van, tot]) => {
+    const bx = X(van), bw = X(tot) - X(van);
+    // Een zachte kleurvlak achter de grafiek laat zien welke fase het is; de band eronder draagt naam en leeftijd.
+    return `<rect x="${bx}" y="${m.t}" width="${bw}" height="${H - m.t - m.b}" fill="${kleur}" opacity="0.06"/>` +
+      `<rect x="${bx + 1}" y="${bandY}" width="${Math.max(2, bw - 2)}" height="10" rx="3" fill="${kleur}"/>` +
+      (bw > naam.length * 7 + 8 ? `<text class="fasenaam" x="${bx + 2}" y="${bandY + 26}">${naam}</text>` : '');
+  }).join('');
+  const grenzen = [x0, ...fasen.map(f => f[3])].filter((g, i, r) => i === 0 || X(g) - X(r[i - 1]) > 26);
+  const leeftijden = grenzen.map((g, i) => `<text class="tick" x="${X(g)}" y="${bandY + 44}" text-anchor="${i === 0 ? 'start' : i === grenzen.length - 1 ? 'end' : 'middle'}">${Math.round(g * 10) / 10}</text>`).join('');
+
+  document.getElementById('vel').innerHTML = `
+    <p class="uitspraak">${uitspraak}</p>
+    <div class="lat" role="img" aria-label="Verwacht ${geld(u.verwacht)} van de nodige ${geld(u.nodig)}">
+      <div class="lat-balk"><div class="lat-vol${u.haalbaar ? ' genoeg' : ''}" style="width:${pctVol}%"></div></div>
+      <div class="lat-onder">
+        <div style="left:0">Verwacht<b>${geld(u.verwacht)}</b></div>
+        ${u.haalbaar ? `<div class="rechts">Speling<b>${geld(-tekort)}</b></div>` : `<div class="rechts tekort">Tekort<b>${geld(tekort)}</b></div>`}
+      </div>
+    </div>
+    ${hendels}
+    <h2>Je vermogen door de jaren</h2>
+    <div class="legenda"><span><i></i>Verwacht, met <span class="cijfer">${geld(c.inleg)}</span> per maand</span><span><i class="s"></i>Precies genoeg, met <span class="cijfer">${geld(u.nodigeInleg)}</span> per maand</span></div>
+    <div class="grafiek"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Vermogen per leeftijd">${band}${grid}
+      <path class="nodig" d="${lijn(b)}"/><path class="verwacht" d="${lijn(a)}"/>${leeftijden}</svg></div>
+    <p class="noot">Voorstel voor de uitkomstkant, berekend met de voorbeeldbedragen. De tabellen en "Hoe er gerekend wordt" blijven zoals ze zijn, op hetzelfde vel.</p>`;
+</script>
+</body>
+</html>

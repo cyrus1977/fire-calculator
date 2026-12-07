@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voorstel tegels – FIRE-calculator</title>
+<style>
+@font-face { font-family: 'Atkinson Hyperlegible Next'; font-weight: 200 800; src: url(../fonts/atkinson-next-latin.woff2) format('woff2'); }
+:root {
+  --bg: #eef1ec; --tegel: #fbfcfa; --text: #1d2b25; --muted: #5d6b64; --line: #d9dfd8;
+  --werk: #2f6b55; --verlof: #a8701a; --overbrugging: #45679a; --aow: #7b4f7c; --aow-licht: #b58fb3;
+  --tekort: #a3560c; --tekort-licht: #f3e4d2; --good: #2c7a4b;
+  --font: 'Atkinson Hyperlegible Next', -apple-system, system-ui, sans-serif;
+  --serif: Charter, 'Bitstream Charter', 'Iowan Old Style', Georgia, serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 var(--font); }
+.raster { max-width: 980px; margin: 28px auto; padding: 0 16px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 760px) { .raster { grid-template-columns: minmax(0, 1fr); margin-top: 12px; } }
+.cijfer, .groot { font-family: var(--serif); font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; }
+
+/* Een tegel per levensfase: de fasekleur loopt als dikke rand langs de bovenkant */
+.tegel { --fase: var(--text); --fase-licht: #e9ece8; position: relative; overflow: hidden; background: var(--tegel); border-radius: 14px;
+  padding: 24px 24px 22px; border: 1px solid #e0e5de; display: flex; flex-direction: column; }
+.tegel::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 5px; background: var(--fase); }
+.tegel .onder { margin-top: auto; }
+.kop { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 16px; }
+.wanneer { font: 600 13px/1 var(--font); color: var(--fase); background: var(--fase-licht); padding: 6px 10px; border-radius: 999px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tegel[data-fase="werk"] { --fase: var(--werk); --fase-licht: #e4eee8; }
+.tegel[data-fase="verlof"] { --fase: var(--verlof); --fase-licht: #f5ecdc; }
+.tegel[data-fase="overbrugging"] { --fase: var(--overbrugging); --fase-licht: #e6ecf5; }
+.tegel[data-fase="aow"] { --fase: var(--aow); --fase-licht: #f0e8f0; }
+.tegel h2 { font: 700 19px/1.2 var(--serif); margin: 0; }
+.groot { font-weight: 700; font-size: 38px; line-height: 1.05; margin: 0; letter-spacing: -0.015em; }
+.uitleg { margin: 6px 0 0; color: var(--muted); font-size: 14px; line-height: 1.45; max-width: 40ch; }
+.uitleg .cijfer { color: var(--text); font-weight: 700; }
+/* Kleine maatbalk in een tegel */
+.maat { margin-top: 16px; }
+.maat-balk { display: flex; gap: 2px; height: 10px; border-radius: 5px; overflow: hidden; background: var(--fase-licht); }
+.maat-balk span { transition: flex-grow .3s ease; }
+.maat-onder { display: flex; justify-content: space-between; margin-top: 6px; font-size: 13px; color: var(--muted); }
+
+/* Oordeel: over de volle breedte, met de meetlat */
+.oordeel { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 32px; align-items: center; padding: 28px 28px 24px; }
+.oordeel::before { background: linear-gradient(90deg, var(--werk) 0 25%, var(--verlof) 25% 50%, var(--overbrugging) 50% 75%, var(--aow) 75%); }
+@media (max-width: 760px) { .oordeel { grid-template-columns: minmax(0, 1fr); } }
+.oordeel .zin { font: 400 27px/1.3 var(--serif); margin: 0; max-width: 26em; letter-spacing: -0.005em; }
+.oordeel .zin strong { font-weight: 700; }
+.oordeel .vroegst { text-align: center; padding-left: 28px; border-left: 1px solid var(--line); }
+.oordeel .vroegst .groot { font-size: 46px; }
+@media (max-width: 760px) { .oordeel .vroegst { text-align: left; padding-left: 0; border-left: 0; } }
+.lat { grid-column: 1 / -1; margin-top: 8px; }
+.lat-balk { position: relative; height: 18px; border-radius: 9px; overflow: hidden;
+  background: repeating-linear-gradient(135deg, var(--tekort-licht) 0 6px, #ead3b9 6px 8px); }
+.lat-vol { position: absolute; inset: 0 auto 0 0; background: var(--werk); transition: width .3s ease; }
+.lat-onder { display: flex; justify-content: space-between; margin-top: 6px; font-size: 14px; color: var(--muted); }
+.lat-onder b { font: 700 16px var(--serif); color: var(--text); margin-left: 4px; }
+.lat-onder .min b { color: var(--tekort); }
+.lat-onder .plus b { color: var(--good); }
+
+/* Schuif in de tegel */
+.schuif { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+.schuif label { display: flex; justify-content: space-between; align-items: baseline; font-size: 15px; }
+.schuif output { font: 700 18px var(--serif); font-variant-numeric: tabular-nums lining-nums; }
+.schuif + .schuif { border-top: 0; padding-top: 4px; }
+.schuif input { -webkit-appearance: none; appearance: none; width: 100%; height: 28px; margin: 4px 0 0; background: transparent; cursor: pointer; }
+.schuif input::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--fase) 0 var(--pct), #dfe4dd var(--pct)); }
+.schuif input::-moz-range-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--fase) 0 var(--pct), #dfe4dd var(--pct)); }
+.schuif input::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; margin-top: -8px; border-radius: 50%; background: #fff; border: 2px solid var(--fase); box-shadow: 0 1px 3px rgba(29,43,37,.25); }
+.schuif input::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 2px solid var(--fase); box-shadow: 0 1px 3px rgba(29,43,37,.25); }
+.schuif input:active::-webkit-slider-thumb { transform: scale(1.12); }
+.schuif input:focus-visible { outline: 2px solid var(--fase); outline-offset: 2px; border-radius: 6px; }
+
+/* AOW-tegel: donut naast de toelichting */
+.donut-rij { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 18px; align-items: center; }
+@media (max-width: 420px) { .donut-rij { grid-template-columns: minmax(0, 1fr); justify-items: center; } }
+.donut { position: relative; width: 190px; height: 190px; }
+.donut svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.donut circle { fill: none; stroke-width: 22; transition: stroke-dasharray .35s ease, stroke-dashoffset .35s ease, opacity .15s; cursor: pointer; }
+.donut circle.zacht { opacity: .3; }
+.donut .midden { position: absolute; inset: 38px; display: grid; place-content: center; text-align: center; pointer-events: none; }
+.donut .midden small { display: block; font-size: 13px; color: var(--muted); line-height: 1.25; }
+.donut .midden strong { display: block; font: 700 25px/1.15 var(--serif); font-variant-numeric: tabular-nums lining-nums; margin: 2px 0; }
+.delen { list-style: none; margin: 0; padding: 0; font-size: 15px; }
+.delen li { display: flex; align-items: baseline; gap: 8px; padding: 6px 4px; border-radius: 6px; cursor: pointer; }
+.delen li.aan { background: #f1ecf1; }
+.delen li span:nth-child(2) { flex: 1; }
+.delen li .cijfer { font-weight: 700; }
+.delen i { width: 10px; height: 10px; border-radius: 3px; flex: none; transform: translateY(1px); }
+@media (prefers-reduced-motion: reduce) { .lat-vol, .donut circle { transition: none; } }
+.noot { grid-column: 1 / -1; color: var(--muted); font-size: 14px; margin: 4px 2px 24px; }
+</style>
+</head>
+<body>
+<main class="raster" id="raster" aria-live="polite"></main>
+<script src="../fire.js"></script>
+<script>
+  // Voorstel: tegels per levensfase die meteen meebewegen met de schuiven. Rekent met de echte rekenkern
+  // en neemt je eigen invoer uit de app over als die in deze browser bewaard is.
+  const F = window.FIRE;
+  let p = { ...F.DEFAULTS };
+  try { Object.assign(p, JSON.parse(localStorage.getItem('fire.invoer') || '{}')); } catch (e) {}
+  const nu = new Date();
+  const euro = new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+  const getal = new Intl.NumberFormat('nl-NL', { maximumFractionDigits: 1 });
+  const geld = v => euro.format(Math.round(v));
+  const leeftijd = v => { const j = Math.floor(v), m = Math.round((v - j) * 12); return m ? `${j} jaar en ${m} mnd` : `${j} jaar`; };
+  let gekozen = null; // aangewezen deel van de donut
+
+  const SCHUIVEN = {
+    stopleeftijd: { label: 'Stoppen op', min: 45, max: 70, step: 1, toon: v => v + ' jaar' },
+    inleg: { label: 'Inleg per maand', min: 0, max: 6000, step: 50, toon: geld },
+    ikbExtra: { label: 'Compensatie-uren per jaar', min: 0, max: 100, step: 1, toon: v => v + ' uur' },
+    uitgaven: { label: 'Uitgaven per maand', min: 1000, max: 8000, step: 50, toon: geld },
+    pensioen: { label: 'Pensioen per maand (netto)', min: 0, max: 4000, step: 25, toon: geld }
+  };
+  const schuif = k => { const s = SCHUIVEN[k]; return `<div class="schuif"><label for="s-${k}">${s.label}<output id="o-${k}">${s.toon(p[k])}</output></label>
+    <input type="range" id="s-${k}" data-k="${k}" min="${s.min}" max="${s.max}" step="${s.step}" value="${p[k]}" style="--pct:${pctVan(k)}%"></div>`; };
+  function pctVan(k) { const s = SCHUIVEN[k]; return Math.min(100, Math.max(0, (p[k] - s.min) / (s.max - s.min) * 100)); }
+
+  // Eén keer de opbouw neerzetten; daarna werken we alleen de inhoud bij, zodat de schuif die je vasthebt blijft staan.
+  document.getElementById('raster').innerHTML = `
+    <section class="tegel oordeel" id="t-oordeel"></section>
+    <section class="tegel" data-fase="werk"><div class="kop"><h2>Werken</h2><span class="wanneer" id="w-werk"></span></div><div id="t-werk"></div><div class="onder">${schuif('stopleeftijd')}${schuif('inleg')}</div></section>
+    <section class="tegel" data-fase="verlof"><div class="kop"><h2>Spaarverlof</h2><span class="wanneer" id="w-verlof"></span></div><div id="t-verlof"></div><div class="onder">${schuif('ikbExtra')}</div></section>
+    <section class="tegel" data-fase="overbrugging"><div class="kop"><h2>Leven van je vermogen</h2><span class="wanneer" id="w-overbrugging"></span></div><div id="t-overbrugging"></div><div class="onder">${schuif('uitgaven')}</div></section>
+    <section class="tegel" data-fase="aow"><div class="kop"><h2>AOW en pensioen</h2><span class="wanneer" id="w-aow"></span></div><div id="t-aow"></div><div class="onder">${schuif('pensioen')}</div></section>
+    <p class="noot">Voorstel. De tegels rekenen met dezelfde rekenkern als de app${localStorage.getItem('fire.invoer') ? ' en met de invoer die je in de app hebt bewaard' : ' en de voorbeeldbedragen'}. Schuiven hier verandert niets aan je bewaarde invoer.</p>`;
+
+  const zet = (id, html) => { document.getElementById(id).innerHTML = html; };
+
+  function render() {
+    const c = F.opDatum(p, nu.getFullYear(), nu.getMonth() + 1);
+    const u = F.bereken(c), stop = c.stopleeftijd;
+    const verlofEind = Math.max(stop, ...u.verlof.map(x => x.uitDienst));
+    const aowStart = Math.max(verlofEind, u.eersteInkomen);
+    const tekort = u.nodig - u.verwacht;
+
+    // Oordeel
+    zet('t-oordeel', `
+      <p class="zin">Op je ${stop}e heb je <strong class="cijfer">${geld(u.nodig)}</strong> nodig.
+        ${u.haalbaar ? `Dat haal je, met <strong class="cijfer">${geld(-tekort)}</strong> over.` : `Je komt <strong class="cijfer">${geld(tekort)}</strong> tekort.`}</p>
+      <div class="vroegst"><p class="groot">${u.vroegste == null ? '–' : u.vroegste}</p><p class="uitleg">vroegst stoppen</p></div>
+      <div class="lat"><div class="lat-balk"><div class="lat-vol" style="width:${Math.min(100, u.verwacht / Math.max(u.nodig, u.verwacht) * 100)}%"></div></div>
+        <div class="lat-onder"><span>Verwacht<b>${geld(u.verwacht)}</b></span>${u.haalbaar ? `<span class="plus">Over<b>${geld(-tekort)}</b></span>` : `<span class="min">Tekort<b>${geld(tekort)}</b></span>`}</div></div>`);
+
+    // Werken
+    zet('w-werk', `${c.leeftijd}–${stop} jaar`);
+    zet('t-werk', `<p class="groot">${geld(u.verwacht)}</p><p class="uitleg">verwacht vermogen op je ${stop}e. ${u.haalbaar ? 'Genoeg om te stoppen.' : `Om het te halen is <span class="cijfer">${geld(u.nodigeInleg)}</span> per maand inleg nodig.`}</p>`);
+
+    // Spaarverlof
+    const v = u.verlof[0];
+    zet('w-verlof', v.jaren > 0 ? `${stop}–${getal.format(v.uitDienst)} jaar` : 'geen');
+    zet('t-verlof', `<p class="groot">${getal.format(Math.round(v.uren / c.urenPerWeek))} weken</p><p class="uitleg">met doorbetaald salaris. Je vermogen hoeft pas daarna te betalen.</p>
+      <div class="maat"><div class="maat-balk"><span style="flex-grow:${v.uren};background:var(--verlof)"></span><span style="flex-grow:${Math.max(0, v.max - v.uren)}"></span></div>
+      <div class="maat-onder"><span><span class="cijfer">${getal.format(Math.round(v.uren))}</span> uur gespaard</span><span>max. <span class="cijfer">${getal.format(Math.round(v.max))}</span></span></div></div>`);
+
+    // Leven van je vermogen
+    zet('w-overbrugging', aowStart > verlofEind ? `${getal.format(verlofEind)}–${getal.format(aowStart)} jaar` : 'niet nodig');
+    const ob = u.opbouw;
+    zet('t-overbrugging', `<p class="groot">${geld(ob.overbrugging)}</p><p class="uitleg">om <span class="cijfer">${getal.format(Math.max(0, aowStart - verlofEind))}</span> jaar te overbruggen tot AOW en pensioen.</p>
+      <div class="maat"><div class="maat-balk"><span style="flex-grow:${ob.overbrugging};background:var(--overbrugging)"></span><span style="flex-grow:${ob.aanvulling};background:var(--aow-licht)"></span></div>
+      <div class="maat-onder"><span>overbrugging</span><span>daarna aanvulling <span class="cijfer">${geld(ob.aanvulling)}</span></span></div></div>`);
+
+    // AOW en pensioen: donut van je uitgaven na de AOW-leeftijd
+    const aow = c.aow, pensioen = u.pensioen;
+    const gedekt = Math.min(c.uitgaven, aow + pensioen);
+    const delen = [
+      { k: 'aow', naam: 'AOW', bedrag: Math.min(aow, c.uitgaven), kleur: 'var(--aow)' },
+      { k: 'pensioen', naam: 'Pensioen', bedrag: Math.max(0, gedekt - Math.min(aow, c.uitgaven)), kleur: 'var(--aow-licht)' },
+      { k: 'vermogen', naam: 'Uit je vermogen', bedrag: Math.max(0, c.uitgaven - aow - pensioen), kleur: 'var(--overbrugging)' }
+    ];
+    const over = Math.max(0, aow + pensioen - c.uitgaven);
+    const totaal = c.uitgaven, R = 70, O = 2 * Math.PI * R, gat = 3;
+    let start = 0;
+    const bogen = delen.map(d => {
+      const lengte = d.bedrag / totaal * O, zicht = Math.max(0, lengte - (d.bedrag > 0 ? gat : 0));
+      const boog = `<circle data-k="${d.k}" r="${R}" cx="95" cy="95" stroke="${d.kleur}" stroke-dasharray="${zicht} ${O}" stroke-dashoffset="${-start}" class="${gekozen && gekozen !== d.k ? 'zacht' : ''}"><title>${d.naam}: ${geld(d.bedrag)}</title></circle>`;
+      start += lengte;
+      return boog;
+    }).join('');
+    const kies = delen.find(d => d.k === gekozen);
+    const midden = kies
+      ? `<small>${kies.naam}</small><strong>${geld(kies.bedrag)}</strong><small>${Math.round(kies.bedrag / totaal * 100)}% van je uitgaven</small>`
+      : `<small>je uitgaven</small><strong>${geld(totaal)}</strong><small>netto per maand</small>`;
+    zet('w-aow', `vanaf ${leeftijd(aowStart)}`);
+    zet('t-aow', `<div class="donut-rij">
+        <div class="donut"><svg viewBox="0 0 190 190" role="img" aria-label="Uitgaven na de AOW-leeftijd: ${delen.map(d => `${d.naam} ${geld(d.bedrag)}`).join(', ')}">${bogen}</svg><div class="midden">${midden}</div></div>
+        <ul class="delen">${delen.map(d => `<li data-k="${d.k}" class="${gekozen === d.k ? 'aan' : ''}" tabindex="0"><i style="background:${d.kleur}"></i><span>${d.naam}</span><span class="cijfer">${geld(d.bedrag)}</span></li>`).join('')}
+          ${over > 0 ? `<li><i style="background:var(--good)"></i><span>Over</span><span class="cijfer">${geld(over)}</span></li>` : ''}</ul>
+      </div>`);
+
+    for (const k of Object.keys(SCHUIVEN)) {
+      document.getElementById('o-' + k).textContent = SCHUIVEN[k].toon(p[k]);
+      document.getElementById('s-' + k).style.setProperty('--pct', pctVan(k) + '%');
+    }
+  }
+
+  document.addEventListener('input', e => {
+    const k = e.target.dataset.k;
+    if (!k) return;
+    p[k] = Number(e.target.value);
+    render();
+  });
+  // Een deel van de donut aanwijzen (muis) of aantikken (iPhone/iPad) zet het in het midden.
+  const wijs = k => { if (gekozen !== k) { gekozen = k; render(); } };
+  const tAow = document.getElementById('t-aow');
+  tAow.addEventListener('pointerover', e => { const el = e.target.closest('[data-k]'); if (el) wijs(el.dataset.k); });
+  tAow.addEventListener('pointerleave', () => wijs(null));
+  tAow.addEventListener('click', e => { const el = e.target.closest('[data-k]'); wijs(el && gekozen !== el.dataset.k ? el.dataset.k : null); });
+  tAow.addEventListener('focusin', e => { const el = e.target.closest('li[data-k]'); if (el) wijs(el.dataset.k); });
+  render();
+</script>
+</body>
+</html>
