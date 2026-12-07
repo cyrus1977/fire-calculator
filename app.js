@@ -3,22 +3,27 @@
   'use strict';
   const F = window.FIRE;
   const OPSLAG = 'fire.invoer';
+  const MAANDEN = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
+  const AOW_ALLEEN = 1550, AOW_SAMEN = 1100;
 
   // Elk veld krijgt een schuif én een getalveld. `max` is de schuifgrens; in het getalveld mag je verder.
   const VELDEN = {
-    leeftijd:         { label: 'Huidige leeftijd', min: 18, max: 75, step: 1, unit: 'jaar' },
-    stopleeftijd:     { label: 'Stoppen met werken op', min: 30, max: 75, step: 1, unit: 'jaar' },
+    geboortejaar:     { label: 'Geboortejaar', min: 1940, max: 2008, step: 1, unit: '', jaartal: true },
+    geboortemaand:    { label: 'Geboortemaand', keuze: MAANDEN },
+    stopleeftijd:     { label: 'Stoppen met werken op', min: 30, max: 75, step: 1, unit: 'jaar',
+                        help: 'Met een partner stoppen jullie tegelijk, als jij deze leeftijd hebt.' },
     eindleeftijd:     { label: 'Geld moet reiken tot', min: 70, max: 105, step: 1, unit: 'jaar',
-                        help: 'Neem liever wat te ruim: de kans dat je 90 haalt is groter dan je denkt.' },
+                        help: 'Met een partner: tot de jongste van jullie deze leeftijd heeft. Neem liever wat te ruim: de kans dat je 90 haalt is groter dan je denkt.' },
+    partner:          { label: 'Ik heb een partner met wie ik de kosten deel', vink: true },
     vermogen:         { label: 'Huidig vermogen', min: 0, max: 2000000, step: 5000, unit: '€',
                         help: 'Beleggingen en spaargeld die je voor later bestemt. Zonder je huis en zonder pensioen.' },
     inleg:            { label: 'Inleg per maand tot je stopt', min: 0, max: 10000, step: 50, unit: '€' },
     uitgaven:         { label: 'Netto uitgaven per maand na stoppen', min: 500, max: 15000, step: 50, unit: '€',
-                        help: 'Alles wat je dan uitgeeft, ook zorgverzekering, vakanties en vervanging van auto of keuken.' },
+                        help: 'Van het hele huishouden: alles wat jullie dan uitgeven, ook zorgverzekering, vakanties en vervanging van auto of keuken.' },
     aow:              { label: 'AOW per maand (netto)', min: 0, max: 3000, step: 25, unit: '€',
                         help: 'In 2026 ongeveer € 1.550 alleenstaand en € 1.100 per persoon samenwonend. AOW bouw je op door in Nederland te wonen, niet door te werken.' },
     aowLeeftijd:      { label: 'AOW vanaf', min: 65, max: 72, step: 0.25, unit: 'jaar',
-                        help: 'Voor wie nu 48 is staat de AOW-leeftijd nog niet vast; 68 is een redelijke schatting.' },
+                        help: 'Na 1961 staat de AOW-leeftijd nog niet vast. De app schat hem uit je geboortejaar; pas aan als je beter weet.' },
     pensioen:         { label: 'Werkgeverspensioen per maand (netto)', min: 0, max: 6000, step: 25, unit: '€',
                         help: 'Kijk op mijnpensioenoverzicht.nl. Let op: als je eerder stopt, bouw je daarna geen pensioen meer op.' },
     pensioenLeeftijd: { label: 'Pensioen vanaf', min: 55, max: 72, step: 0.25, unit: 'jaar' },
@@ -29,13 +34,25 @@
     box3:             { label: 'Box 3-belasting per jaar', min: 0, max: 4, step: 0.01, unit: '%',
                         help: 'Als percentage van je vermogen boven de vrijstelling. 2,16% = 36% over een forfaitair rendement van 6%. Vanaf 2028 wil het kabinet belasten over het werkelijke rendement.' },
     vrijstelling:     { label: 'Vrijstelling box 3', min: 0, max: 150000, step: 1000, unit: '€',
-                        help: 'Met een fiscaal partner is de vrijstelling twee keer zo hoog.' },
+                        help: 'Per persoon. Met een partner telt de app hem dubbel.' },
     ikbSaldo:         { label: 'Spaarverlof dat je nu hebt', min: 0, max: 3600, step: 10, unit: 'uur',
-                        help: 'Je huidige saldo IKB-spaarverlof; dat zie je in P-Direkt.' },
+                        help: 'Je huidige saldo IKB-spaarverlof; dat zie je in P-Direkt. Werk je niet bij het Rijk, zet dan alles hier op 0.' },
     ikbPerJaar:       { label: 'Uren die je per jaar spaart', min: 0, max: 400, step: 1, unit: 'uur',
                         help: 'Geboren in 1973 t/m 1977: 64 + 30 extra = 94 IKB-uren per jaar tot de AOW. Tel er gespaarde compensatie- of overwerkuren bij op. Zet op 0 als je geen IKB hebt.' },
     urenPerWeek:      { label: 'Contracturen per week', min: 1, max: 40, step: 1, unit: 'uur',
                         help: 'Je kunt maximaal 3.600 uur sparen bij 36 uur per week, naar rato bij deeltijd. Een week verlof kost je contracturen.' },
+    geboortejaar2:    { label: 'Geboortejaar', min: 1940, max: 2008, step: 1, unit: '', jaartal: true },
+    geboortemaand2:   { label: 'Geboortemaand', keuze: MAANDEN },
+    aow2:             { label: 'AOW per maand (netto)', min: 0, max: 3000, step: 25, unit: '€',
+                        help: 'Samenwonend ongeveer € 1.100 netto per persoon (2026).' },
+    aowLeeftijd2:     { label: 'AOW vanaf', min: 65, max: 72, step: 0.25, unit: 'jaar' },
+    pensioen2:        { label: 'Pensioen per maand (netto)', min: 0, max: 6000, step: 25, unit: '€',
+                        help: 'Laat op € 0 staan als je partner geen pensioen opbouwt.' },
+    pensioenLeeftijd2:{ label: 'Pensioen vanaf', min: 55, max: 72, step: 0.25, unit: 'jaar', toonAls: q => q.pensioen2 > 0 },
+    ikbSaldo2:        { label: 'Spaarverlof nu', min: 0, max: 3600, step: 10, unit: 'uur',
+                        help: 'Alleen als je partner bij het Rijk werkt; anders alles hieronder op 0.' },
+    ikbPerJaar2:      { label: 'Uren per jaar erbij', min: 0, max: 400, step: 1, unit: 'uur' },
+    urenPerWeek2:     { label: 'Contracturen per week', min: 1, max: 40, step: 1, unit: 'uur' },
     opnamePct:        { label: 'Opnamepercentage vuistregel', min: 2, max: 6, step: 0.1, unit: '%',
                         help: 'Alleen voor de vergelijking met de bekende 4%-regel.' }
   };
@@ -54,14 +71,38 @@
   function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 
   let p = laad();
+  let c; // p met de afgeleide leeftijden van vandaag (zie F.opDatum)
+
+  function vandaag() {
+    const d = new Date();
+    return [d.getFullYear(), d.getMonth() + 1];
+  }
+
+  // Neemt de bekende getallen over uit opgeslagen invoer. Oude versies bewaarden een leeftijd in plaats van
+  // een geboortedatum: die wordt omgezet. Geeft [invoer, aantal gevonden waarden].
+  function uitOpgeslagen(o) {
+    const uit = { ...F.DEFAULTS };
+    let gevonden = 0;
+    if (o && Number.isFinite(o.leeftijd) && !Number.isFinite(o.geboortejaar)) {
+      const [jaar, maand] = vandaag();
+      uit.geboortejaar = jaar - o.leeftijd - 1;
+      uit.geboortemaand = maand;
+      gevonden++;
+    }
+    for (const k of Object.keys(uit)) {
+      if (o && Number.isFinite(o[k])) { uit[k] = Math.max(0, o[k]); gevonden++; }
+    }
+    // Ontbreekt wat uit het geboortejaar volgt, leid het daar dan uit af.
+    const heeft = k => o && Number.isFinite(o[k]);
+    if (!heeft('ikbPerJaar')) uit.ikbPerJaar = F.ikbUrenVoor(uit.geboortejaar);
+    if (!heeft('aowLeeftijd')) uit.aowLeeftijd = F.aowSchatting(uit.geboortejaar);
+    if (!heeft('aowLeeftijd2')) uit.aowLeeftijd2 = F.aowSchatting(uit.geboortejaar2);
+    return [uit, gevonden];
+  }
 
   function laad() {
-    try {
-      const opgeslagen = JSON.parse(localStorage.getItem(OPSLAG) || '{}');
-      const uit = { ...F.DEFAULTS };
-      for (const k of Object.keys(uit)) if (Number.isFinite(opgeslagen[k])) uit[k] = opgeslagen[k];
-      return uit;
-    } catch (e) { return { ...F.DEFAULTS }; }
+    try { return uitOpgeslagen(JSON.parse(localStorage.getItem(OPSLAG) || '{}'))[0]; }
+    catch (e) { return { ...F.DEFAULTS }; }
   }
   function bewaar() { try { localStorage.setItem(OPSLAG, JSON.stringify(p)); } catch (e) { /* privé-modus */ } }
 
@@ -70,7 +111,19 @@
   function bouwVelden() {
     document.querySelectorAll('.field').forEach(el => {
       const k = el.dataset.key, d = VELDEN[k];
+      if (!d) { el.remove(); return; } // veld uit een andere versie van de pagina
       const id = 'f-' + k;
+      if (d.keuze) {
+        el.innerHTML = `<div class="field-head"><label for="${id}">${esc(d.label)}</label>` +
+          `<select id="${id}" class="keuze">${d.keuze.map((m, i) => `<option value="${i + 1}">${m}</option>`).join('')}</select></div>`;
+        el.querySelector('select').addEventListener('change', e => zet(k, Number(e.target.value), 'keuze'));
+        return;
+      }
+      if (d.vink) {
+        el.innerHTML = `<label class="vink"><input type="checkbox" id="${id}"> ${esc(d.label)}</label>`;
+        el.querySelector('input').addEventListener('change', e => zet(k, e.target.checked ? 1 : 0, 'keuze'));
+        return;
+      }
       el.innerHTML =
         `<div class="field-head"><label for="${id}">${esc(d.label)}</label>` +
         `<span class="num-wrap">${d.unit === '€' ? '<span class="unit">€</span>' : ''}` +
@@ -99,18 +152,36 @@
 
   function toonVeld(k) {
     const el = document.querySelector(`.field[data-key="${k}"]`);
+    if (!el) return;
     const d = VELDEN[k];
-    el.querySelector('.num').value = d.unit === '€' ? getal.format(Math.round(p[k])) : getal.format(p[k]);
+    if (d.keuze) { el.querySelector('select').value = String(Math.min(12, Math.max(1, Math.round(p[k])))); return; }
+    if (d.vink) { el.querySelector('input').checked = !!p[k]; return; }
+    el.querySelector('.num').value = d.jaartal ? String(Math.round(p[k])) : d.unit === '€' ? getal.format(Math.round(p[k])) : getal.format(p[k]);
     el.querySelector('input[type=range]').value = p[k];
   }
 
+  // Waarden die uit het geboortejaar volgen (IKB-uren, AOW-leeftijd) en de AOW bij samenwonen schuiven mee,
+  // maar alleen zolang je ze zelf niet hebt veranderd.
+  function volg(k, oud) {
+    const mee = (veld, was, wordt) => { if (p[veld] === was && was !== wordt) { p[veld] = wordt; toonVeld(veld); } };
+    if (k === 'geboortejaar') {
+      mee('ikbPerJaar', F.ikbUrenVoor(oud), F.ikbUrenVoor(p.geboortejaar));
+      mee('aowLeeftijd', F.aowSchatting(oud), F.aowSchatting(p.geboortejaar));
+    }
+    if (k === 'geboortejaar2') mee('aowLeeftijd2', F.aowSchatting(oud), F.aowSchatting(p.geboortejaar2));
+    if (k === 'partner') mee('aow', p.partner ? AOW_ALLEEN : AOW_SAMEN, p.partner ? AOW_SAMEN : AOW_ALLEEN);
+  }
+
   function zet(k, v, bron) {
+    const oud = p[k];
     p[k] = Math.max(0, v);
+    volg(k, oud);
     // Houd de leeftijden logisch, maar zonder het veld waarin je typt te overschrijven.
-    if (p.stopleeftijd < p.leeftijd) { p.stopleeftijd = p.leeftijd; if (bron !== 'getal' || k !== 'stopleeftijd') toonVeld('stopleeftijd'); }
+    const nu = F.opDatum(p, ...vandaag()).leeftijd;
+    if (p.stopleeftijd < nu && k !== 'geboortejaar') { p.stopleeftijd = nu; if (bron !== 'getal' || k !== 'stopleeftijd') toonVeld('stopleeftijd'); }
     if (p.eindleeftijd <= p.stopleeftijd) { p.eindleeftijd = p.stopleeftijd + 1; toonVeld('eindleeftijd'); }
     if (bron === 'schuif') toonVeld(k);
-    else document.querySelector(`.field[data-key="${k}"] input[type=range]`).value = p[k];
+    else if (bron === 'getal') document.querySelector(`.field[data-key="${k}"] input[type=range]`).value = p[k];
     bewaar();
     plan();
   }
@@ -124,9 +195,25 @@
 
   // ---------- Uitkomst ----------
 
+  // Toont of verbergt velden die van andere keuzes afhangen.
+  function zichtbaarheid() {
+    const kaart = document.getElementById('partner-kaart');
+    if (kaart) kaart.hidden = !p.partner;
+    for (const [k, d] of Object.entries(VELDEN)) {
+      if (!d.toonAls) continue;
+      const el = document.querySelector(`.field[data-key="${k}"]`);
+      if (el) el.hidden = !d.toonAls(p);
+    }
+    const info = (id, tekst) => { const el = document.getElementById(id); if (el) el.textContent = tekst; };
+    info('leeftijd-1', `Je bent nu ${c.leeftijd}.`);
+    info('leeftijd-2', `Je partner is nu ${c.leeftijd + c.verschil2}, en ${c.stopleeftijd + c.verschil2} als jullie stoppen.`);
+  }
+
   function render() {
-    const u = F.bereken(p);
-    const stop = p.stopleeftijd;
+    c = F.opDatum(p, ...vandaag());
+    zichtbaarheid();
+    const u = F.bereken(c);
+    const stop = c.stopleeftijd;
     const tekort = -u.verschil;
     const status = u.haalbaar
       ? `<p class="status good"><span aria-hidden="true">✓</span> Op deze koers kun je op ${stop} stoppen, met ${geld(u.verschil)} speling.</p>`
@@ -134,21 +221,32 @@
 
     const vroeg = u.vroegste == null
       ? `Vóór ${F.MAX_LEEFTIJD} lukt het niet met deze inleg.`
-      : u.vroegste <= p.leeftijd ? 'Nu al.' : `Op ${u.vroegste} jaar.`;
+      : u.vroegste <= c.leeftijd ? 'Nu al.' : `Op ${u.vroegste} jaar.`;
 
     const ob = u.opbouw, obTot = ob.overbrugging + ob.aanvulling || 1;
-    const grens = Math.min(p.aowLeeftijd, p.pensioenLeeftijd);
-    const vl = u.verlof, uitDienst = Math.round(vl.uitDienst * 10) / 10;
-    const verlofTekst = vl.uren > 0
-      ? `<p class="verlof">Op je ${stop}e heb je ${getal.format(Math.round(vl.uren))} uur IKB-spaarverlof${vl.uren >= vl.max - 0.5 ? ' (het maximum)' : ''}. ` +
-        `Dat is ${getal.format(Math.round(vl.uren / p.urenPerWeek))} weken verlof met behoud van salaris: je stopt op ${stop} met werken, maar je vermogen hoeft pas vanaf ${getal.format(uitDienst)} jaar te betalen.</p>`
-      : '';
+    const grens = Math.round(u.eersteInkomen * 10) / 10;
+    const een = x => Math.round(x * 10) / 10;
+    const vl = u.verlof.filter(x => x.uren > 0);
+    const uitDienst = een(Math.min(...u.verlof.map(x => x.uitDienst)));
+    const alles = een(Math.max(...u.verlof.map(x => x.uitDienst)));
+    const weken = x => getal.format(Math.round(x.uren / (x.wie === 2 ? c.urenPerWeek2 : c.urenPerWeek)));
+    const wieTekst = x => (x.wie === 1 ? (c.partner ? 'Jij hebt' : 'Je hebt') : 'Je partner heeft') +
+      ` dan ${getal.format(Math.round(x.uren))} uur IKB-spaarverlof${x.uren >= x.max - 0.5 ? ' (het maximum)' : ''}: ${weken(x)} weken met behoud van salaris.`;
+    let verlofTekst = '';
+    if (vl.length) {
+      verlofTekst = `<p class="verlof">${vl.map(wieTekst).join(' ')} ` + (c.partner
+        ? `Zolang een van jullie met verlof is, dekt dat salaris de helft van de uitgaven. Vanaf je ${getal.format(alles)}e betaalt het vermogen alles.</p>`
+        : `Je stopt op ${stop} met werken, maar je vermogen hoeft pas vanaf ${getal.format(alles)} jaar te betalen.</p>`);
+    }
+    const partnerTekst = c.partner
+      ? `<p class="hero-sub">Jullie stoppen tegelijk: jij bent dan ${stop}, je partner ${stop + c.verschil2}.</p>` : '';
 
     document.getElementById('uitkomst').innerHTML = `
       <section class="card hero">
         <p class="hero-label">Nodig op je ${stop}e</p>
         <p class="hero-num">${geld(u.nodig)}</p>
         <p class="hero-sub">Verwacht op je ${stop}e: <strong>${geld(u.verwacht)}</strong></p>
+        ${partnerTekst}
         ${status}
         ${verlofTekst}
       </section>
@@ -157,7 +255,7 @@
         <section class="card tile">
           <p class="tile-label">Nodige inleg om op ${stop} te stoppen</p>
           <p class="tile-num">${Number.isFinite(u.nodigeInleg) ? geld(u.nodigeInleg) + '<small> /mnd</small>' : 'niet haalbaar'}</p>
-          <p class="tile-sub">Nu ${geld(p.inleg)} per maand</p>
+          <p class="tile-sub">Nu ${geld(c.inleg)} per maand</p>
         </section>
         <section class="card tile">
           <p class="tile-label">Vroegst mogelijke stopleeftijd</p>
@@ -177,17 +275,17 @@
           <span class="seg seg-a" style="flex:${ob.overbrugging}"></span><span class="seg seg-b" style="flex:${ob.aanvulling}"></span>
         </div>
         <dl class="list">
-          <div><dt><i class="sw sw-a"></i>Overbrugging ${getal.format(Math.min(uitDienst, grens))}–${getal.format(grens)}: je leeft volledig van je vermogen</dt><dd>${geld(ob.overbrugging)}</dd></div>
-          <div><dt><i class="sw sw-b"></i>Aanvulling vanaf ${getal.format(grens)}: het deel dat AOW en pensioen niet dekken</dt><dd>${geld(ob.aanvulling)}</dd></div>
+          <div><dt><i class="sw sw-a"></i>Overbrugging ${getal.format(Math.min(uitDienst, grens))}–${getal.format(grens)}: ${c.partner ? 'jullie leven van jullie' : 'je leeft van je'} vermogen</dt><dd>${geld(ob.overbrugging)}</dd></div>
+          <div><dt><i class="sw sw-b"></i>Aanvulling vanaf ${getal.format(grens)}: het deel dat AOW en pensioen${c.partner ? ' van jullie samen' : ''} niet dekken</dt><dd>${geld(ob.aanvulling)}</dd></div>
           <div class="sub"><dt>Box 3-belasting komt hier nog bij</dt><dd>${geld(u.nodig - obTot)}</dd></div>
         </dl>
-        <p class="note">Ter vergelijking: met de klassieke ${getal.format(p.opnamePct)}%-regel, zonder AOW en pensioen en voor altijd, zou je ${geld(u.vuistregel)} nodig hebben.</p>
+        <p class="note">Ter vergelijking: met de klassieke ${getal.format(c.opnamePct)}%-regel, zonder AOW en pensioen en voor altijd, zou je ${geld(u.vuistregel)} nodig hebben.</p>
       </section>
 
       <section class="card">
         <h2>Je vermogen door de jaren</h2>
         <div class="legend">
-          <span><i class="ln ln-a"></i>Verwacht, met ${geld(p.inleg)} per maand</span>
+          <span><i class="ln ln-a"></i>Verwacht, met ${geld(c.inleg)} per maand</span>
           <span><i class="ln ln-b"></i>Precies genoeg${Number.isFinite(u.nodigeInleg) ? `, met ${geld(u.nodigeInleg)} per maand` : ''}</span>
         </div>
         <div class="chart" id="grafiek"></div>
@@ -209,8 +307,10 @@
         <h2>Hoe er gerekend wordt</h2>
         <ul>
           <li>Alles is in euro's van nu. Daarom rekent de calculator met het <em>reële</em> rendement: rendement min kosten, gecorrigeerd voor inflatie. AOW, pensioen en uitgaven groeien zo vanzelf mee met de inflatie.</li>
-          <li>Het benodigde vermogen is het bedrag waarmee je geld precies tot je ${p.eindleeftijd}e reikt, als je elk jaar je uitgaven min AOW en pensioen opneemt en box 3 betaalt.</li>
-          <li>IKB-spaarverlof neem je op vanaf je stopleeftijd. Je salaris loopt dan door, dus in die periode haal je niets uit je vermogen en leg je ook niets meer in. Opbouw van pensioen en nieuwe IKB-uren tijdens het verlof zijn niet meegeteld.</li>
+          <li>Leeftijden in de uitkomst, de grafiek en de tabellen zijn jouw leeftijd${c.partner ? '; jullie stoppen tegelijk' : ''}.</li>
+          <li>Het benodigde vermogen is het bedrag waarmee het geld precies reikt tot ${c.partner ? `de jongste van jullie ${c.eindleeftijd} is (jij bent dan ${u.horizon})` : `je ${c.eindleeftijd}e`}, als je elk jaar de uitgaven min AOW en pensioen opneemt en box 3 betaalt.</li>
+          <li>IKB-spaarverlof neem je op vanaf de stopleeftijd. Het salaris loopt dan door, dus in die periode haal je niets uit je vermogen en leg je ook niets meer in.${c.partner ? ' Met een partner dekt ieder salaris de helft van de uitgaven.' : ''} Opbouw van pensioen en nieuwe IKB-uren tijdens het verlof zijn niet meegeteld.</li>${c.partner ? `
+          <li>De app rekent alsof jullie allebei tot de eindleeftijd leven. Overlijdt een van jullie eerder, dan vallen diens AOW en pensioen weg, maar dalen ook de uitgaven en komt er vaak een nabestaandenpensioen.</li>` : ''}
           <li>Box 3 wordt elk jaar betaald over je vermogen boven de vrijstelling. Opnames uit box 3 zijn verder onbelast, dus je netto uitgaven zijn ook wat je opneemt.</li>
           <li>Het rendement is elk jaar gelijk. In het echt schommelt het, en een slechte beurs vlak na je stoppen weegt zwaar. Kijk daarom ook naar de tabel met lagere rendementen, of houd een buffer aan.</li>
           <li>Niet meegenomen: je huis (overwaarde of aflossen), erfenissen, lijfrente of andere fiscale potjes, en dat je uitgaven met de jaren kunnen veranderen.</li>
@@ -220,7 +320,8 @@
     tekenGrafiek(u);
 
     // Vaste balk op smalle schermen, zodat je bij het schuiven de uitkomst blijft zien.
-    document.getElementById('balk').innerHTML =
+    const balk = document.getElementById('balk');
+    if (balk) balk.innerHTML =
       `<span><small>Nodig op ${stop}</small>${kort(u.nodig)}</span>` +
       `<span><small>Verwacht</small>${kort(u.verwacht)}</span>` +
       `<span class="${u.haalbaar ? 'good' : 'warn'}"><small>${u.haalbaar ? 'Speling' : 'Tekort'}</small>${kort(Math.abs(u.verschil))}</span>`;
@@ -229,31 +330,31 @@
   function tabelPad(u) {
     const nodig = new Map(u.padNodig.punten.map(x => [x.leeftijd, x.vermogen]));
     const rijen = u.pad.punten.map(x =>
-      `<tr${x.leeftijd === p.stopleeftijd ? ' class="hl"' : ''}><td>${x.leeftijd}</td><td>${geld(x.vermogen)}</td><td>${geld(nodig.get(x.leeftijd))}</td><td>${geld((x.leeftijd >= p.stopleeftijd ? F.opnameNa(p, p.stopleeftijd, x.leeftijd) : 0) / 12)}</td></tr>`).join('');
+      `<tr${x.leeftijd === c.stopleeftijd ? ' class="hl"' : ''}><td>${x.leeftijd}</td><td>${geld(x.vermogen)}</td><td>${geld(nodig.get(x.leeftijd))}</td><td>${geld((x.leeftijd >= c.stopleeftijd ? F.opnameNa(c, c.stopleeftijd, x.leeftijd) : 0) / 12)}</td></tr>`).join('');
     return `<div class="scroll"><table><thead><tr><th>Leeftijd</th><th>Verwacht</th><th>Precies genoeg</th><th>Opname per maand</th></tr></thead><tbody>${rijen}</tbody></table></div>`;
   }
 
   function tabelStop() {
-    const van = Math.max(p.leeftijd, p.stopleeftijd - 5), tot = Math.min(F.MAX_LEEFTIJD, p.stopleeftijd + 6);
+    const van = Math.max(c.leeftijd, c.stopleeftijd - 5), tot = Math.min(F.MAX_LEEFTIJD, c.stopleeftijd + 6);
     let rijen = '';
     for (let s = van; s <= tot; s++) {
-      const n = F.nodigBijStop(p, s), v = F.vermogenBijStop(p, s), m = F.nodigeInleg(p, s);
+      const n = F.nodigBijStop(c, s), v = F.vermogenBijStop(c, s), m = F.nodigeInleg(c, s);
       const ok = v >= n;
-      rijen += `<tr${s === p.stopleeftijd ? ' class="hl"' : ''}><td>${s}</td><td>${geld(n)}</td><td>${geld(v)}</td>` +
+      rijen += `<tr${s === c.stopleeftijd ? ' class="hl"' : ''}><td>${s}</td><td>${geld(n)}</td><td>${geld(v)}</td>` +
         `<td>${Number.isFinite(m) ? geld(m) : '–'}</td><td class="${ok ? 'good' : 'warn'}">${ok ? '✓ haalbaar' : '✗ tekort'}</td></tr>`;
     }
     return `<div class="scroll"><table><thead><tr><th>Stoppen op</th><th>Nodig</th><th>Verwacht</th><th>Inleg nodig /mnd</th><th></th></tr></thead><tbody>${rijen}</tbody></table></div>`;
   }
 
   function tabelRendement() {
-    const basis = Math.round(p.rendement);
+    const basis = Math.round(c.rendement);
     let rijen = '';
     for (let r = Math.max(0, basis - 3); r <= basis + 2; r++) {
-      const q = { ...p, rendement: r };
-      const n = F.nodigBijStop(q, p.stopleeftijd), m = F.nodigeInleg(q, p.stopleeftijd), s = F.vroegsteStop(q);
+      const q = { ...c, rendement: r };
+      const n = F.nodigBijStop(q, c.stopleeftijd), m = F.nodigeInleg(q, c.stopleeftijd), s = F.vroegsteStop(q);
       rijen += `<tr${r === basis ? ' class="hl"' : ''}><td>${r}%</td><td>${geld(n)}</td><td>${Number.isFinite(m) ? geld(m) : '–'}</td><td>${s == null ? `na ${F.MAX_LEEFTIJD}` : s}</td></tr>`;
     }
-    return `<div class="scroll"><table><thead><tr><th>Rendement</th><th>Nodig op ${p.stopleeftijd}</th><th>Inleg nodig /mnd</th><th>Vroegst stoppen</th></tr></thead><tbody>${rijen}</tbody></table></div>`;
+    return `<div class="scroll"><table><thead><tr><th>Rendement</th><th>Nodig op ${c.stopleeftijd}</th><th>Inleg nodig /mnd</th><th>Vroegst stoppen</th></tr></thead><tbody>${rijen}</tbody></table></div>`;
   }
 
   // ---------- Grafiek ----------
@@ -269,7 +370,7 @@
     const W = Math.max(300, box.clientWidth || 600), H = 280;
     const m = { l: 64, r: 12, t: 12, b: 30 };
     const a = u.pad.punten, b = u.padNodig.punten;
-    const x0 = p.leeftijd, x1 = p.eindleeftijd;
+    const x0 = c.leeftijd, x1 = u.horizon;
     const maxV = Math.max(1, ...a.map(d => d.vermogen), ...b.map(d => d.vermogen));
     const stap = mooiStap(maxV), yMax = Math.ceil(maxV / stap) * stap;
     const X = v => m.l + (v - x0) / Math.max(1, x1 - x0) * (W - m.l - m.r);
@@ -291,9 +392,10 @@
 
     box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="Verwacht vermogen per leeftijd, van ${x0} tot ${x1}">
       ${grid}
-      ${markeer(p.stopleeftijd, 'stop')}
-      ${u.verlof.jaren >= 0.5 ? markeer(u.verlof.uitDienst, 'uit dienst') : ''}
-      ${markeer(p.aowLeeftijd, 'AOW')}
+      ${markeer(c.stopleeftijd, 'stop')}
+      ${u.verlof[0].jaren >= 0.5 ? markeer(u.verlof[0].uitDienst, 'uit dienst') : ''}
+      ${markeer(c.aowLeeftijd, 'AOW')}
+      ${c.partner && Math.abs(c.aowLeeftijd2 - c.verschil2 - c.aowLeeftijd) >= 1 ? markeer(c.aowLeeftijd2 - c.verschil2, 'AOW partner') : ''}
       <path class="area" d="${vlak}"/>
       <path class="line-b" d="${lijn(b)}"/>
       <path class="line-a" d="${lijn(a)}"/>
@@ -314,7 +416,7 @@
       ca.setAttribute('cx', X(da.leeftijd)); ca.setAttribute('cy', Y(da.vermogen));
       cb.setAttribute('cx', X(db.leeftijd)); cb.setAttribute('cy', Y(db.vermogen));
       tip.hidden = false;
-      tip.innerHTML = `<strong>${da.leeftijd} jaar</strong><span><i class="ln ln-a"></i>Verwacht ${geld(da.vermogen)}</span><span><i class="ln ln-b"></i>Precies genoeg ${geld(db.vermogen)}</span>`;
+      tip.innerHTML = `<strong>${da.leeftijd} jaar${c.partner ? ` (partner ${da.leeftijd + c.verschil2})` : ''}</strong><span><i class="ln ln-a"></i>Verwacht ${geld(da.vermogen)}</span><span><i class="ln ln-b"></i>Precies genoeg ${geld(db.vermogen)}</span>`;
       const left = X(da.leeftijd) / W * r.width;
       tip.style.left = Math.min(r.width - tip.offsetWidth - 4, Math.max(4, left + 12)) + 'px';
     }
@@ -343,8 +445,8 @@
   };
 
   // Op iPhone en iPad via het deelmenu (Bewaar in Bestanden, AirDrop, mail); elders als download.
-  document.getElementById('opslaan').addEventListener('click', async () => {
-    const inhoud = { app: 'fire-calculator', versie: 1, opgeslagen: new Date().toISOString().slice(0, 10), invoer: p };
+  document.getElementById('opslaan')?.addEventListener('click', async () => {
+    const inhoud = { app: 'fire-calculator', versie: 2, opgeslagen: new Date().toISOString().slice(0, 10), invoer: p };
     const naam = `fire-invoer-${inhoud.opgeslagen}.json`;
     const blob = new Blob([JSON.stringify(inhoud, null, 2)], { type: 'application/json' });
     const aanraak = window.matchMedia('(pointer: coarse)').matches;
@@ -372,19 +474,15 @@
   });
 
   const kiezer = document.getElementById('bestand');
-  document.getElementById('inlezen').addEventListener('click', () => kiezer.click());
-  kiezer.addEventListener('change', async () => {
+  document.getElementById('inlezen')?.addEventListener('click', () => kiezer.click());
+  kiezer?.addEventListener('change', async () => {
     const bestand = kiezer.files[0];
     kiezer.value = '';
     if (!bestand) return;
     try {
       const data = JSON.parse(await bestand.text());
       const invoer = data && typeof data.invoer === 'object' ? data.invoer : data;
-      const nieuw = { ...F.DEFAULTS };
-      let gevonden = 0;
-      for (const k of Object.keys(nieuw)) {
-        if (Number.isFinite(invoer[k])) { nieuw[k] = Math.max(0, invoer[k]); gevonden++; }
-      }
+      const [nieuw, gevonden] = uitOpgeslagen(invoer);
       if (!gevonden) throw new Error('geen invoer');
       p = nieuw;
       Object.keys(VELDEN).forEach(toonVeld);

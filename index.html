@@ -8,7 +8,8 @@
   <meta name="theme-color" content="#f4f6f8" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0e1622" media="(prefers-color-scheme: dark)">
   <link rel="preload" href="fonts/atkinson-next-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css">
+  <!-- ?v=… bij elke wijziging ophogen, zodat browsers geen oude en nieuwe bestanden door elkaar gebruiken. -->
+  <link rel="stylesheet" href="styles.css?v=6">
 </head>
 <body>
   <header class="top">
@@ -21,28 +22,45 @@
     <form id="invoer" class="inputs" autocomplete="off" novalidate>
       <section class="card">
         <h2>Jij</h2>
-        <div class="field" data-key="leeftijd"></div>
+        <div class="field" data-key="geboortejaar"></div>
+        <div class="field" data-key="geboortemaand"></div>
+        <p class="help leeftijd-info" id="leeftijd-1"></p>
         <div class="field" data-key="stopleeftijd"></div>
         <div class="field" data-key="eindleeftijd"></div>
+        <div class="field" data-key="partner"></div>
       </section>
       <section class="card">
-        <h2>Geld</h2>
+        <h2>Geld van het huishouden</h2>
         <div class="field" data-key="vermogen"></div>
         <div class="field" data-key="inleg"></div>
         <div class="field" data-key="uitgaven"></div>
       </section>
       <section class="card">
-        <h2>AOW en pensioen</h2>
+        <h2>Jouw AOW en pensioen</h2>
         <div class="field" data-key="aow"></div>
         <div class="field" data-key="aowLeeftijd"></div>
         <div class="field" data-key="pensioen"></div>
         <div class="field" data-key="pensioenLeeftijd"></div>
       </section>
       <section class="card">
-        <h2>IKB-spaarverlof (Rijk)</h2>
+        <h2>Jouw IKB-spaarverlof (Rijk)</h2>
         <div class="field" data-key="ikbSaldo"></div>
         <div class="field" data-key="ikbPerJaar"></div>
         <div class="field" data-key="urenPerWeek"></div>
+      </section>
+      <section class="card" id="partner-kaart" hidden>
+        <h2>Je partner</h2>
+        <div class="field" data-key="geboortejaar2"></div>
+        <div class="field" data-key="geboortemaand2"></div>
+        <p class="help leeftijd-info" id="leeftijd-2"></p>
+        <div class="field" data-key="aow2"></div>
+        <div class="field" data-key="aowLeeftijd2"></div>
+        <div class="field" data-key="pensioen2"></div>
+        <div class="field" data-key="pensioenLeeftijd2"></div>
+        <h3>IKB-spaarverlof</h3>
+        <div class="field" data-key="ikbSaldo2"></div>
+        <div class="field" data-key="ikbPerJaar2"></div>
+        <div class="field" data-key="urenPerWeek2"></div>
       </section>
       <section class="card">
         <h2>Rendement en belasting</h2>
@@ -75,7 +93,7 @@
     <p>Je gegevens blijven in je eigen browser. Dit is een rekenmodel om mee te spelen, geen financieel advies.</p>
   </footer>
 
-  <script src="fire.js"></script>
-  <script src="app.js"></script>
+  <script src="fire.js?v=6"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>

@@ -12,7 +12,7 @@
 <h1>Tests rekenkern</h1>
 <p id="samenvatting"></p>
 <ol id="lijst"></ol>
-<script src="fire.js"></script>
+<script src="fire.js?v=5"></script>
 <script>
   const F = window.FIRE;
   const lijst = document.getElementById('lijst');
@@ -27,7 +27,7 @@
     lijst.appendChild(li);
   }
   const bijna = (a, b, tol = 1) => Math.abs(a - b) <= tol || `${a} ≠ ${b}`;
-  const basis = { ...F.DEFAULTS };
+  const basis = F.opDatum({ ...F.DEFAULTS, ikbPerJaar: 94 }, 2026, 12); // 48 jaar
   // Eenvoudig scenario zonder belasting, kosten en inflatie: na te rekenen met de hand.
   const kaal = { ...basis, kosten: 0, inflatie: 0, box3: 0, aow: 0, pensioen: 0, ikbSaldo: 0, ikbPerJaar: 0 };
 
@@ -103,6 +103,35 @@
   });
   test('IKB verlaagt het benodigde vermogen', () =>
     F.nodigBijStop(basis, 55) < F.nodigBijStop({ ...basis, ikbSaldo: 0, ikbPerJaar: 0 }, 55) || 'niet lager');
+  test('leeftijd: geboren juni 1978, in december 2026 → 48', () => basis.leeftijd === 48 || basis.leeftijd);
+  test('leeftijd: in je geboortemaand telt de verjaardag nog niet', () =>
+    F.opDatum({ ...F.DEFAULTS, geboortejaar: 1977, geboortemaand: 12 }, 2026, 12).leeftijd === 48);
+  test('IKB-uren: 94 voor 1973 t/m 1977, anders 64', () =>
+    [1972, 1973, 1977, 1978].map(F.ikbUrenVoor).join() === '64,94,94,64' || [1972, 1973, 1977, 1978].map(F.ikbUrenVoor).join());
+  test('AOW-schatting: 67 t/m 1960, 67,25 voor 1961, ±68 voor 1977', () =>
+    (F.aowSchatting(1960) === 67 && F.aowSchatting(1961) === 67.25 && F.aowSchatting(1977) >= 68 && F.aowSchatting(1977) <= 68.5) ||
+    [F.aowSchatting(1960), F.aowSchatting(1961), F.aowSchatting(1977)].join());
+
+  const duo = F.opDatum({ ...kaal, partner: 1, geboortejaar: 1977, geboortemaand: 12, geboortejaar2: 1980, geboortemaand2: 12, aow2: 0, pensioen2: 0 }, 2026, 12);
+  test('partner 3 jaar jonger: verschil −3, geld moet 3 jaar langer reiken', () =>
+    (duo.verschil2 === -3 && F.horizon(duo) === duo.eindleeftijd + 3) || `${duo.verschil2} ${F.horizon(duo)}`);
+  test('partner: AOW van de partner gaat in op diens AOW-leeftijd', () => {
+    const q = { ...duo, aow2: 1000, aowLeeftijd2: 68 };
+    return (F.inkomen(q, 70) === 0 && F.inkomen(q, 71) === 12000) || `${F.inkomen(q, 70)} ${F.inkomen(q, 71)}`;
+  });
+  test('partner: vrijstelling box 3 verdubbelt', () =>
+    bijna(F.belasting({ ...basis, partner: 1, box3: 1, vrijstelling: 50000 }, 150000), 500, 1e-9));
+  test('partner: alleen jij met verlof → de helft van de uitgaven gedekt', () => {
+    const q = { ...duo, uitgaven: 1000, ikbSaldo: 1872, urenPerWeek: 36 };
+    return bijna(F.opnameNa(q, 55, 55), 6000, 1e-9);
+  });
+  test('partner: jullie allebei een jaar verlof → eerste jaar niets nodig', () => {
+    const q = { ...duo, uitgaven: 1000, ikbSaldo: 1872, ikbSaldo2: 1872, urenPerWeek: 36, urenPerWeek2: 36 };
+    return bijna(F.opnameNa(q, 55, 55), 0, 1e-9) === true && bijna(F.opnameNa(q, 55, 56), 12000, 1e-9);
+  });
+  test('zonder partner telt alles van de partner niet mee', () =>
+    bijna(F.nodigBijStop({ ...basis, pensioen2: 5000, ikbSaldo2: 3600 }, 55), F.nodigBijStop(basis, 55), 0.01));
+
   test('vuistregel 4%: € 3.000 p/m → € 900.000', () => bijna(F.vuistregel({ uitgaven: 3000, opnamePct: 4 }), 900000, 1e-6));
 
   document.getElementById('samenvatting').innerHTML =

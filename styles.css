@@ -142,3 +142,11 @@ td.warn { color: var(--warn); }
   .balk .good { color: var(--good); } .balk .warn { color: var(--warn); }
   .foot { padding-bottom: 96px; }
 }
+
+/* Keuzelijst, vinkje en tussenkop in de invoer */
+.inputs h3 { font-size: 14px; margin: 18px 0 0; color: var(--muted); }
+.field[hidden] { display: none; }
+.keuze { font: inherit; font-weight: 700; color: var(--text); background: var(--field); border: 0; border-radius: 8px; padding: 6px 8px; min-width: 140px; }
+.vink { display: flex; align-items: center; gap: 10px; font-size: 15px; cursor: pointer; }
+.vink input { width: 22px; height: 22px; accent-color: var(--accent); margin: 0; }
+.leeftijd-info { margin: 6px 0 14px; }

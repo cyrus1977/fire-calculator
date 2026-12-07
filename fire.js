@@ -3,8 +3,10 @@
 (function (root) {
   'use strict';
 
+  // Invoer zoals de gebruiker die opgeeft. De leeftijden rekent `opDatum` hieruit uit.
   const DEFAULTS = {
-    leeftijd: 48,         // huidige leeftijd
+    geboortejaar: 1978,
+    geboortemaand: 6,     // 1-12
     stopleeftijd: 55,     // gewenste leeftijd om te stoppen met werken
     eindleeftijd: 95,     // tot wanneer het geld moet reiken
     vermogen: 150000,     // huidig belegd/spaar vermogen
@@ -15,15 +17,53 @@
     kosten: 0.3,          // fonds- en beleggingskosten per jaar, in % van vermogen
     box3: 2.16,           // box 3-heffing als % van het vermogen boven de vrijstelling
     vrijstelling: 57684,  // heffingsvrij vermogen box 3 (verdubbelt met fiscaal partner)
-    aowLeeftijd: 68,      // verwachte AOW-leeftijd
-    aow: 1100,            // netto AOW per maand
+    aowLeeftijd: 68.25,   // verwachte AOW-leeftijd (schatting voor 1978)
+    aow: 1550,            // netto AOW per maand (alleenstaand; samenwonend ± 1100 per persoon)
     pensioenLeeftijd: 68, // ingangsleeftijd werkgeverspensioen
     pensioen: 800,        // netto pensioen per maand
     opnamePct: 4,         // opnamepercentage voor de klassieke vuistregel
     ikbSaldo: 300,        // IKB-spaarverlof dat je nu al hebt, in uren
-    ikbPerJaar: 94,       // uren die er elk jaar bij komen (64 + 30 extra voor geboren 1973-1977)
-    urenPerWeek: 36       // contracturen per week
+    ikbPerJaar: 64,       // uren die er elk jaar bij komen (94 voor wie in 1973-1977 geboren is)
+    urenPerWeek: 36,      // contracturen per week
+    // Partner (1 = ja). Jullie stoppen tegelijk: op jouw stopleeftijd.
+    partner: 0,
+    geboortejaar2: 1978,
+    geboortemaand2: 6,
+    aow2: 1100,
+    aowLeeftijd2: 68.25,
+    pensioen2: 0,         // 0 = geen pensioen
+    pensioenLeeftijd2: 68,
+    ikbSaldo2: 0,
+    ikbPerJaar2: 0,       // 0 = geen IKB (werkt niet bij het Rijk)
+    urenPerWeek2: 36
   };
+
+  // Vult de afgeleide waarden in: `leeftijd` (jouw leeftijd in hele jaren op de gegeven datum) en
+  // `verschil2` (leeftijd partner min jouw leeftijd, in hele jaren). Alle andere functies rekenen met jouw leeftijd.
+  function opDatum(p, jaar, maand) {
+    // Ben je deze maand jarig, dan telt de verjaardag nog niet: liever een maand te jong dan te oud.
+    const lft = (gj, gm) => jaar - gj - (maand <= gm ? 1 : 0);
+    const leeftijd = lft(p.geboortejaar, p.geboortemaand);
+    const verschil2 = lft(p.geboortejaar2, p.geboortemaand2) - leeftijd;
+    return { ...p, leeftijd, verschil2: p.partner ? verschil2 : 0 };
+  }
+
+  // IKB-uren per jaar volgens de CAO Rijk: 64, plus 30 voor wie in 1973 t/m 1977 geboren is (tot de AOW).
+  function ikbUrenVoor(geboortejaar) {
+    return geboortejaar >= 1973 && geboortejaar <= 1977 ? 94 : 64;
+  }
+
+  // Ruwe schatting van de AOW-leeftijd. Vast tot 2031 (67 jaar en 3 maanden voor wie in 1961 geboren is);
+  // daarna stijgt hij met de levensverwachting, ongeveer 3 maanden per 4 geboortejaren.
+  function aowSchatting(geboortejaar) {
+    if (geboortejaar <= 1960) return 67;
+    return Math.min(70, Math.round((67.25 + (geboortejaar - 1961) / 16) * 4) / 4);
+  }
+
+  // Leeftijd (in jouw jaren) tot wanneer het geld moet reiken: tot de jongste van jullie de eindleeftijd haalt.
+  function horizon(p) {
+    return p.eindleeftijd + Math.ceil(Math.max(0, -(p.verschil2 || 0)));
+  }
 
   const SPAARVERLOF_MAX = 3600; // maximum IKB-spaarverlof bij 36 uur per week (CAO Rijk), naar rato bij deeltijd
 
@@ -38,9 +78,14 @@
     return Math.min(1, Math.max(0, a + 1 - start));
   }
 
-  // Netto inkomen (AOW + pensioen) per jaar op leeftijd a.
+  // Netto inkomen (AOW + pensioen, van jullie allebei) per jaar, als jij a jaar bent.
   function inkomen(p, a) {
-    return 12 * (p.aow * deelJaar(a, p.aowLeeftijd) + p.pensioen * deelJaar(a, p.pensioenLeeftijd));
+    let maand = p.aow * deelJaar(a, p.aowLeeftijd) + p.pensioen * deelJaar(a, p.pensioenLeeftijd);
+    if (p.partner) {
+      const b = a + (p.verschil2 || 0);
+      maand += p.aow2 * deelJaar(b, p.aowLeeftijd2) + p.pensioen2 * deelJaar(b, p.pensioenLeeftijd2);
+    }
+    return 12 * maand;
   }
 
   // Wat je in het jaar op leeftijd a uit je vermogen moet halen.
@@ -50,25 +95,34 @@
 
   // IKB-spaarverlof (CAO Rijk). Je neemt het op vanaf je stopleeftijd: je salaris loopt dan door,
   // dus pas na het verlof begint je vermogen te betalen. Tijdens het verlof leg je niets meer in.
-  function maxSpaarUren(p) {
-    return SPAARVERLOF_MAX * p.urenPerWeek / 36;
+  // `wie` is 1 (jij) of 2 (partner). Met een partner draagt ieder salaris de helft van de uitgaven.
+  function ikb(p, wie) {
+    return wie === 2
+      ? { saldo: p.ikbSaldo2, perJaar: p.ikbPerJaar2, uren: p.urenPerWeek2 }
+      : { saldo: p.ikbSaldo, perJaar: p.ikbPerJaar, uren: p.urenPerWeek };
   }
-  function spaarUren(p, stop) {
-    const opgebouwd = p.ikbSaldo + Math.max(0, stop - p.leeftijd) * p.ikbPerJaar;
-    return Math.max(0, Math.min(maxSpaarUren(p), opgebouwd));
+  function maxSpaarUren(p, wie) {
+    return SPAARVERLOF_MAX * ikb(p, wie).uren / 36;
   }
-  // Lengte van het spaarverlof in jaren (52 weken van `urenPerWeek` uur).
-  function verlofJaren(p, stop) {
-    return p.urenPerWeek > 0 ? spaarUren(p, stop) / (p.urenPerWeek * 52) : 0;
+  function spaarUren(p, stop, wie) {
+    const k = ikb(p, wie);
+    const opgebouwd = k.saldo + Math.max(0, stop - p.leeftijd) * k.perJaar;
+    return Math.max(0, Math.min(maxSpaarUren(p, wie), opgebouwd));
   }
-  // Opname uit je vermogen in het jaar op leeftijd a, als je op `stop` met verlof gaat.
+  // Lengte van het spaarverlof in jaren (52 weken van de contracturen per week).
+  function verlofJaren(p, stop, wie) {
+    const uren = ikb(p, wie).uren;
+    return uren > 0 ? spaarUren(p, stop, wie) / (uren * 52) : 0;
+  }
+  // Opname uit het vermogen in het jaar waarin jij a bent, als jullie op `stop` met verlof gaan.
   function opnameNa(p, stop, a) {
-    const inVerlof = Math.min(1, Math.max(0, stop + verlofJaren(p, stop) - a));
-    return opname(p, a) * (1 - inVerlof);
+    const deel = wie => Math.min(1, Math.max(0, stop + verlofJaren(p, stop, wie) - a));
+    const gedekt = p.partner ? (deel(1) + deel(2)) / 2 : deel(1);
+    return opname(p, a) * (1 - gedekt);
   }
 
   function belasting(p, v) {
-    return (p.box3 / 100) * Math.max(0, v - p.vrijstelling);
+    return (p.box3 / 100) * Math.max(0, v - p.vrijstelling * (p.partner ? 2 : 1));
   }
 
   // Eén jaar sparen: belasting over het vermogen aan het begin, inleg verspreid over het jaar.
@@ -93,7 +147,7 @@
   function restBijEinde(p, stop, k) {
     const r = reeelRendement(p);
     let v = k;
-    for (let a = stop; a < p.eindleeftijd; a++) v = jaarOpnemen(p, v, a, r, stop);
+    for (let a = stop, eind = horizon(p); a < eind; a++) v = jaarOpnemen(p, v, a, r, stop);
     return v;
   }
 
@@ -136,9 +190,10 @@
     const r = reeelRendement(p);
     const punten = [];
     let v = p.vermogen, op = null;
-    for (let a = p.leeftijd; a <= p.eindleeftijd; a++) {
+    const eind = horizon(p);
+    for (let a = p.leeftijd; a <= eind; a++) {
       punten.push({ leeftijd: a, vermogen: Math.max(0, v) });
-      if (a === p.eindleeftijd) break;
+      if (a === eind) break;
       if (a < stop) v = jaarSparen(p, v, inleg == null ? p.inleg : inleg, r);
       else {
         if (v <= 0 && opnameNa(p, stop, a) > 0) { if (op == null) op = a; v = 0; continue; }
@@ -149,13 +204,25 @@
     return { punten, op };
   }
 
-  // Splitst het benodigde vermogen in overbrugging (na het verlof tot AOW/pensioen) en aanvulling daarna,
+  // Jouw leeftijd waarop het eerste inkomen (AOW of pensioen, van jullie allebei) ingaat.
+  function eersteInkomen(p) {
+    const starts = [];
+    if (p.aow > 0) starts.push(p.aowLeeftijd);
+    if (p.pensioen > 0) starts.push(p.pensioenLeeftijd);
+    if (p.partner) {
+      if (p.aow2 > 0) starts.push(p.aowLeeftijd2 - p.verschil2);
+      if (p.pensioen2 > 0) starts.push(p.pensioenLeeftijd2 - p.verschil2);
+    }
+    return starts.length ? Math.min(...starts) : horizon(p);
+  }
+
+  // Splitst het benodigde vermogen in overbrugging (na het verlof tot het eerste inkomen) en aanvulling daarna,
   // als contante waarde op de stopleeftijd. Zonder belasting, alleen ter indicatie van de verhouding.
   function opbouw(p, stop) {
     const r = reeelRendement(p);
-    const grens = Math.min(p.aowLeeftijd, p.pensioenLeeftijd);
+    const grens = eersteInkomen(p);
     let tot = 0, na = 0;
-    for (let a = stop; a < p.eindleeftijd; a++) {
+    for (let a = stop, eind = horizon(p); a < eind; a++) {
       const cw = opnameNa(p, stop, a) / Math.pow(1 + r, a - stop);
       if (a + 1 <= grens) tot += cw; else na += cw;
     }
@@ -179,7 +246,11 @@
       nodigeInleg: nodigeInleg(p, stop),
       vroegste: vroegsteStop(p),
       opbouw: opbouw(p, stop),
-      verlof: { uren: spaarUren(p, stop), max: maxSpaarUren(p), jaren: verlofJaren(p, stop), uitDienst: stop + verlofJaren(p, stop) },
+      verlof: [1, 2].filter(w => w === 1 || p.partner).map(w => ({
+        wie: w, uren: spaarUren(p, stop, w), max: maxSpaarUren(p, w), jaren: verlofJaren(p, stop, w), uitDienst: stop + verlofJaren(p, stop, w)
+      })),
+      horizon: horizon(p),
+      eersteInkomen: eersteInkomen(p),
       vuistregel: vuistregel(p),
       pad: verloop(p, stop),
       padNodig: verloop(p, stop, nodigeInleg(p, stop))
@@ -187,8 +258,8 @@
   }
 
   const FIRE = {
-    DEFAULTS, MAX_LEEFTIJD, SPAARVERLOF_MAX, reeelRendement, inkomen, opname, opnameNa, belasting,
-    maxSpaarUren, spaarUren, verlofJaren,
+    DEFAULTS, MAX_LEEFTIJD, SPAARVERLOF_MAX, opDatum, ikbUrenVoor, aowSchatting, horizon, eersteInkomen,
+    reeelRendement, inkomen, opname, opnameNa, belasting, maxSpaarUren, spaarUren, verlofJaren,
     vermogenBijStop, restBijEinde, nodigBijStop, nodigeInleg, haalbaar, vroegsteStop,
     verloop, opbouw, vuistregel, bereken
   };
