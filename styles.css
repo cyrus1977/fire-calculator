@@ -485,3 +485,24 @@ td.good, td.warn { font-family: var(--font); }
 /* Schuiven en velden allemaal in de hoofdkleur; de fasekleur zit alleen nog in het blokje bij de kop en in de levenslijn. */
 .groep .field { --fase: var(--accent); }
 @media print { .ml-gat { background: repeating-linear-gradient(135deg, var(--gat) 0 0.6pt, transparent 0.6pt 2.4pt); } }
+
+/* ---------- Invoer: icoon per blok, lijntje per persoon ----------
+   Het icoon zegt waar je bent (marine, ingetogen); het lijntje links zegt over wie het gaat:
+   marine voor jou, leigrijs voor je partner, geen lijntje voor wat jullie samen delen. */
+.groep[data-icoon="jij"]      { --icoon: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='8' r='4'/><path d='M4 21c0-4 3.6-6 8-6s8 2 8 6'/></svg>"); }
+.groep[data-icoon="verlof"]   { --icoon: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M6 3h12M6 21h12M8 3c0 6 8 6 8 9s-8 3-8 9M16 3c0 6-8 6-8 9s8 3 8 9'/></svg>"); }
+.groep[data-icoon="aow"]      { --icoon: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z'/><path d='M9 12l2 2 4-4'/></svg>"); }
+.groep[data-icoon="partner"]  { --icoon: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><circle cx='9' cy='8' r='3.5'/><path d='M2.5 20c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5'/><path d='M16 4.7a3.5 3.5 0 0 1 0 6.6M18 15c2 .7 3.5 2.3 3.5 5'/></svg>"); }
+.groep[data-icoon="vermogen"] { --icoon: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><ellipse cx='12' cy='5.5' rx='7' ry='2.5'/><path d='M5 5.5v6c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-6M5 11.5v6c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-6'/></svg>"); }
+.groep[data-icoon="uitgaven"] { --icoon: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M6 3h12v18l-3-2-3 2-3-2-3 2z'/><path d='M9 8h6M9 12h6M9 16h3'/></svg>"); }
+.groep[data-icoon="aannames"] { --icoon: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M19 5L5 19'/><circle cx='7' cy='7' r='2.5'/><circle cx='17' cy='17' r='2.5'/></svg>"); }
+.groep[data-icoon="bestand"]  { --icoon: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M12 3v12M7 10l5 5 5-5M4 20h16'/></svg>"); }
+
+@media screen {
+  .groep[data-icoon] h2::before { width: 20px; height: 20px; border-radius: 0; background: var(--accent);
+    -webkit-mask: var(--icoon) center / contain no-repeat; mask: var(--icoon) center / contain no-repeat; }
+  .groep[data-wie] { position: relative; --wie: var(--accent); }
+  .groep[data-wie="partner"] { --wie: var(--verlof); }
+  .groep[data-wie]::before { content: ""; position: absolute; left: -20px; top: 20px; bottom: 22px; width: 3px; border-radius: 0 2px 2px 0; background: var(--wie); }
+  .groep[data-wie="partner"] h2::before { background: var(--wie); }
+}

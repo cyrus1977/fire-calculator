@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#f3f4f6" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#161719" media="(prefers-color-scheme: dark)">
   <!-- ?v=… bij elke wijziging ophogen, zodat browsers geen oude en nieuwe bestanden door elkaar gebruiken. -->
-  <link rel="stylesheet" href="styles.css?v=28">
+  <link rel="stylesheet" href="styles.css?v=29">
 </head>
 <body>
   <header class="top">
@@ -21,14 +21,14 @@
       <div class="levenslijn" id="levenslijn" role="img" aria-label="Levenslijn"></div>
       <p class="intro" id="voorbeeld">De bedragen zijn voorbeelden. Vul je eigen <strong>netto</strong> bedragen in, in euro's van nu.</p>
 
-      <section class="groep" data-fase="werk">
+      <section class="groep" data-fase="werk" data-wie="jij" data-icoon="jij">
         <h2>Jij</h2>
         <div class="field" data-key="geboortejaar"></div>
         <div class="field" data-key="geboortemaand"></div>
         <p class="help leeftijd-info" id="leeftijd-1"></p>
         <div class="field" data-key="stopleeftijd"></div>
       </section>
-      <section class="groep" data-fase="verlof">
+      <section class="groep" data-fase="verlof" data-wie="jij" data-icoon="verlof">
         <h2>Jouw spaarverlof</h2>
         <p class="help">Na het stoppen loopt je salaris nog door zolang je IKB-spaarverlof duurt.</p>
         <div class="field" data-key="ikbSaldo"></div>
@@ -36,7 +36,7 @@
         <div class="field" data-key="ikbExtra"></div>
         <div class="field" data-key="urenPerWeek"></div>
       </section>
-      <section class="groep" data-fase="aow">
+      <section class="groep" data-fase="aow" data-wie="jij" data-icoon="aow">
         <h2>Jouw AOW en pensioen</h2>
         <div class="field" data-key="aow"></div>
         <div class="field" data-key="aowLeeftijd"></div>
@@ -49,7 +49,7 @@
         <div class="field" data-key="pensioen"></div>
         <div class="field" data-key="pensioenLeeftijd"></div>
       </section>
-      <section class="groep" data-fase="partner">
+      <section class="groep" data-fase="partner" data-wie="partner" data-icoon="partner">
         <h2>Partner</h2>
         <div class="field" data-key="partner"></div>
         <div id="partner-kaart" hidden>
@@ -71,19 +71,19 @@
           <div class="field" data-key="pensioenLeeftijd2"></div>
         </div>
       </section>
-      <section class="groep" data-fase="werk">
+      <section class="groep" data-fase="werk" data-icoon="vermogen">
         <h2>Vermogen en inleg</h2>
         <div class="field" data-key="vermogen"></div>
         <div class="field" data-key="inleg"></div>
         <div class="field" data-key="eenmalig"></div>
         <div class="field" data-key="eenmaligLeeftijd"></div>
       </section>
-      <section class="groep" data-fase="overbrugging">
+      <section class="groep" data-fase="overbrugging" data-icoon="uitgaven">
         <h2>Uitgaven na het stoppen</h2>
         <div class="field" data-key="uitgaven"></div>
         <div class="field" data-key="eindleeftijd"></div>
       </section>
-      <section class="groep" data-fase="aannames">
+      <section class="groep" data-fase="aannames" data-icoon="aannames">
         <h2>Rendement en belasting</h2>
         <div class="field" data-key="rendement"></div>
         <div class="field" data-key="inflatie"></div>
@@ -92,7 +92,7 @@
         <div class="field" data-key="vrijstelling"></div>
         <div class="field" data-key="opnamePct"></div>
       </section>
-      <section class="groep bestand">
+      <section class="groep bestand" data-icoon="bestand">
         <h2>Bewaren en delen</h2>
         <p class="help">Je invoer blijft in deze browser bewaard. Sla hem ook op als bestand om later of op een ander apparaat verder te gaan.</p>
         <div class="knoppen">
@@ -115,7 +115,7 @@
     <p>Je gegevens blijven in je eigen browser. Dit is een rekenmodel om mee te spelen, geen financieel advies.</p>
   </footer>
 
-  <script src="fire.js?v=28"></script>
-  <script src="app.js?v=28"></script>
+  <script src="fire.js?v=29"></script>
+  <script src="app.js?v=29"></script>
 </body>
 </html>
