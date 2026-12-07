@@ -35,6 +35,7 @@ en ga naar <http://localhost:8766>. De rekentests staan in `tests.html`.
 - Je vult je geboortejaar en -maand in; de app rekent je leeftijd uit en stelt daarmee de IKB-uren (94 voor 1973 t/m 1977, anders 64) en een geschatte AOW-leeftijd voor.
 - Met een partner: uitgaven, vermogen en inleg zijn van het huishouden, AOW en pensioen tellen voor jullie allebei (elk vanaf de eigen leeftijd), de box 3-vrijstelling telt dubbel en het geld moet reiken tot de jongste de eindleeftijd haalt.
 - IKB-spaarverlof: je saldo plus de uren die je elk jaar spaart (94 IKB-uren voor wie in 1973 t/m 1977 geboren is, plus eventuele compensatie- of overwerkuren), tot maximaal 3.600 uur bij 36 uur per week (naar rato bij deeltijd). Het verlof begint op je stopleeftijd; zolang het duurt loopt je salaris door, dus haal je niets uit je vermogen en leg je niets in. Met een partner dekt ieder salaris de helft van de uitgaven.
+- Een eenmalig bedrag later (erfenis, schenking, bonus; netto, in euro's van nu) komt aan het begin van het jaar op de opgegeven leeftijd bij het vermogen. Komt het na het stoppen, dan verlaagt het wat je bij het stoppen nodig hebt, maar het vermogen moet het tot dan zelf redden: er wordt niet vooruit geleend.
 - Het rendement is elk jaar gelijk; volgordeprisico (een slechte beurs vlak na het stoppen) zit er niet in.
 
 > Dit is een rekenmodel, geen financieel advies.

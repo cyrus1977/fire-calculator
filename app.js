@@ -19,6 +19,10 @@
     vermogen:         { label: 'Huidig vermogen', min: 0, max: 2000000, step: 5000, unit: '€',
                         help: 'Beleggingen en spaargeld die je voor later bestemt. Zonder je huis en zonder pensioen.' },
     inleg:            { label: 'Inleg per maand tot je stopt', min: 0, max: 10000, step: 50, unit: '€' },
+    eenmalig:         { label: 'Eenmalig bedrag later', min: 0, max: 500000, step: 5000, unit: '€',
+                        help: 'Een erfenis, schenking of bonus die je later verwacht. Vul het netto bedrag in, na erf- of schenkbelasting, in euro’s van nu. Het gaat bij je vermogen en wordt belegd zoals de rest. Geld dat je al hebt, tel je op bij je huidige vermogen.' },
+    eenmaligLeeftijd: { label: 'Dat krijg je als je bent', min: 30, max: 100, step: 1, unit: 'jaar', toonAls: q => q.eenmalig > 0,
+                        help: 'Jouw leeftijd op dat moment. Komt het bedrag na je stopleeftijd, dan heb je bij het stoppen minder nodig. Wel moet je tot dan rondkomen: de app leent niet vooruit op geld dat nog moet komen.' },
     uitgaven:         { label: 'Netto uitgaven per maand na stoppen', min: 500, max: 15000, step: 50, unit: '€',
                         help: 'Van het hele huishouden: alles wat jullie dan uitgeven, ook zorgverzekering, vakanties en vervanging van auto of keuken.' },
     aow:              { label: 'AOW per maand (netto)', min: 0, max: 3000, step: 25, unit: '€',
@@ -330,7 +334,8 @@
         <dl class="list">
           <div><dt><i class="sw sw-a"></i>Overbrugging ${getal.format(Math.min(uitDienst, grens))}–${getal.format(grens)}: ${c.partner ? 'jullie leven van jullie' : 'je leeft van je'} vermogen</dt><dd>${geld(ob.overbrugging)}</dd></div>
           <div><dt><i class="sw sw-b"></i>Aanvulling vanaf ${getal.format(grens)}: het deel dat AOW en pensioen${c.partner ? ' van jullie samen' : ''} niet dekken</dt><dd>${geld(ob.aanvulling)}</dd></div>
-          <div class="sub"><dt>Box 3-belasting komt hier nog bij</dt><dd>${geld(u.nodig - obTot)}</dd></div>
+          ${ob.eenmalig > 0 ? `<div><dt>Eenmalig bedrag op je ${Math.round(c.eenmaligLeeftijd)}e: telt nu mee voor</dt><dd>−${geld(ob.eenmalig)}</dd></div>` : ''}
+          <div class="sub"><dt>${ob.eenmalig > 0 ? 'Box 3-belasting, en genoeg om rond te komen tot het bedrag binnenkomt' : 'Box 3-belasting komt hier nog bij'}</dt><dd>${geld(u.nodig - obTot + ob.eenmalig)}</dd></div>
         </dl>
         ${samenTekst}
         <p class="note">Ter vergelijking: met de klassieke ${getal.format(c.opnamePct)}%-regel, zonder AOW en pensioen en voor altijd, zou${w(' je', 'den jullie')} ${geld(u.vuistregel)} nodig hebben.</p>
@@ -367,7 +372,8 @@
           <li>De app rekent alsof jullie allebei tot de eindleeftijd leven. Overlijdt een van jullie eerder, dan vallen diens AOW en pensioen weg, maar dalen ook de uitgaven en komt er vaak een nabestaandenpensioen.</li>` : ''}
           <li>Box 3 wordt elk jaar betaald over je vermogen boven de vrijstelling. Opnames uit box 3 zijn verder onbelast, dus je netto uitgaven zijn ook wat je opneemt.</li>
           <li>Het rendement is elk jaar gelijk. In het echt schommelt het, en een slechte beurs vlak na je stoppen weegt zwaar. Kijk daarom ook naar de tabel met lagere rendementen, of houd een buffer aan.</li>
-          <li>Niet meegenomen: je huis (overwaarde of aflossen), erfenissen, lijfrente of andere fiscale potjes, en dat je uitgaven met de jaren kunnen veranderen.</li>
+          ${c.eenmalig > 0 ? `<li>Het eenmalige bedrag van ${geld(c.eenmalig)} komt aan het begin van het jaar waarin jij ${Math.max(c.leeftijd, Math.round(c.eenmaligLeeftijd))} bent bij het vermogen en wordt daarna belegd. ${Math.round(c.eenmaligLeeftijd) > c.stopleeftijd ? 'Omdat het na het stoppen komt, verlaagt het wat je bij het stoppen nodig hebt; tot het binnenkomt moet je vermogen het wel redden.' : 'Omdat het vóór of op het stoppen komt, zit het in je verwachte vermogen.'}</li>` : ''}
+          <li>Niet meegenomen: je huis (overwaarde of aflossen), ${c.eenmalig > 0 ? '' : 'erfenissen, '}lijfrente of andere fiscale potjes, en dat je uitgaven met de jaren kunnen veranderen.</li>
         </ul>
       </section>
       ${afdrukBijlage(u)}`;
@@ -544,6 +550,7 @@
       ${markeer(c.stopleeftijd, 'stop')}
       ${u.verlof[0].jaren >= 0.5 ? markeer(u.verlof[0].uitDienst, 'uit dienst') : ''}
       ${markeer(c.aowLeeftijd, 'AOW')}
+      ${c.eenmalig > 0 ? markeer(Math.max(c.leeftijd, Math.round(c.eenmaligLeeftijd)), 'eenmalig') : ''}
       ${c.partner && Math.abs(c.aowLeeftijd2 - c.verschil2 - c.aowLeeftijd) >= 1 ? markeer(c.aowLeeftijd2 - c.verschil2, 'AOW partner') : ''}
       <path class="area" d="${vlak}"/>
       <path class="line-b" d="${lijn(b)}"/>

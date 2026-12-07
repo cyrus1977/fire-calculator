@@ -26,6 +26,8 @@
     ikbPerJaar: 64,       // IKB-uren die er elk jaar bij komen (94 voor wie in 1973-1977 geboren is)
     ikbExtra: 0,          // compensatie- en overwerkuren die je elk jaar aan je spaarverlof toevoegt
     urenPerWeek: 36,      // contracturen per week
+    eenmalig: 0,          // eenmalig bedrag later (erfenis, schenking, bonus), netto in euro's van nu; 0 = geen
+    eenmaligLeeftijd: 60, // jouw leeftijd als je het eenmalige bedrag krijgt
     // Partner (1 = ja). Jullie stoppen tegelijk: op jouw stopleeftijd.
     partner: 0,
     geboortejaar2: 1978,
@@ -126,6 +128,13 @@
     return opname(p, a) * (1 - gedekt);
   }
 
+  // Eenmalig bedrag dat aan het begin van het jaar op leeftijd a binnenkomt. Een leeftijd die al voorbij is,
+  // telt als nu (begin van dit jaar).
+  function eenmaligOp(p, a) {
+    if (!(p.eenmalig > 0)) return 0;
+    return Math.max(p.leeftijd, Math.round(p.eenmaligLeeftijd)) === a ? p.eenmalig : 0;
+  }
+
   function belasting(p, v) {
     return (p.box3 / 100) * Math.max(0, v - p.vrijstelling * (p.partner ? 2 : 1));
   }
@@ -144,16 +153,23 @@
   function vermogenBijStop(p, stop, inleg) {
     const r = reeelRendement(p);
     let v = p.vermogen;
-    for (let a = p.leeftijd; a < stop; a++) v = jaarSparen(p, v, inleg == null ? p.inleg : inleg, r);
-    return v;
+    for (let a = p.leeftijd; a < stop; a++) v = jaarSparen(p, v + eenmaligOp(p, a), inleg == null ? p.inleg : inleg, r);
+    return v + (stop >= p.leeftijd ? eenmaligOp(p, stop) : 0); // een bedrag precies op de stopleeftijd telt nog mee
   }
 
   // Wat er op de eindleeftijd over is als je met kapitaal k stopt op `stop` (kan negatief zijn).
+  // Een eenmalig bedrag na de stopleeftijd komt erbij; een bedrag op de stopleeftijd zit al in k.
+  // Komt het geld onderweg tekort, dan telt dat als tekort, ook als een latere erfenis het zou aanvullen:
+  // je kunt niet lenen op een erfenis die nog moet komen.
   function restBijEinde(p, stop, k) {
     const r = reeelRendement(p);
-    let v = k;
-    for (let a = stop, eind = horizon(p); a < eind; a++) v = jaarOpnemen(p, v, a, r, stop);
-    return v;
+    let v = k, laagste = Infinity;
+    for (let a = stop, eind = horizon(p); a < eind; a++) {
+      if (a > stop) v += eenmaligOp(p, a);
+      v = jaarOpnemen(p, v, a, r, stop);
+      laagste = Math.min(laagste, v);
+    }
+    return Math.min(v, laagste);
   }
 
   // Zoekt met bisectie de kleinste x in [lo, hi] waarvoor ok(x) waar is (ok is monotoon).
@@ -175,7 +191,7 @@
   // Inleg per maand die nodig is om op `stop` het benodigde vermogen te hebben.
   function nodigeInleg(p, stop) {
     const doel = nodigBijStop(p, stop);
-    if (stop <= p.leeftijd) return p.vermogen >= doel ? 0 : Infinity;
+    if (stop <= p.leeftijd) return vermogenBijStop(p, stop, 0) >= doel ? 0 : Infinity;
     return bisect(m => vermogenBijStop(p, stop, m) >= doel, 0, 1e6);
   }
 
@@ -197,6 +213,7 @@
     let v = p.vermogen, op = null;
     const eind = horizon(p);
     for (let a = p.leeftijd; a <= eind; a++) {
+      v += eenmaligOp(p, a);
       punten.push({ leeftijd: a, vermogen: Math.max(0, v) });
       if (a === eind) break;
       if (a < stop) v = jaarSparen(p, v, inleg == null ? p.inleg : inleg, r);
@@ -226,12 +243,13 @@
   function opbouw(p, stop) {
     const r = reeelRendement(p);
     const grens = eersteInkomen(p);
-    let tot = 0, na = 0;
+    let tot = 0, na = 0, eenmalig = 0;
     for (let a = stop, eind = horizon(p); a < eind; a++) {
       const cw = opnameNa(p, stop, a) / Math.pow(1 + r, a - stop);
       if (a + 1 <= grens) tot += cw; else na += cw;
+      if (a > stop) eenmalig += eenmaligOp(p, a) / Math.pow(1 + r, a - stop);
     }
-    return { overbrugging: tot, aanvulling: na };
+    return { overbrugging: tot, aanvulling: na, eenmalig };
   }
 
   function vuistregel(p) {
@@ -264,7 +282,7 @@
 
   const FIRE = {
     DEFAULTS, MAX_LEEFTIJD, SPAARVERLOF_MAX, AOW_VAST_TOT, opDatum, ikbUrenVoor, aowSchatting, horizon, eersteInkomen,
-    reeelRendement, inkomen, opname, opnameNa, belasting, maxSpaarUren, spaarUren, verlofJaren,
+    reeelRendement, eenmaligOp, inkomen, opname, opnameNa, belasting, maxSpaarUren, spaarUren, verlofJaren,
     vermogenBijStop, restBijEinde, nodigBijStop, nodigeInleg, haalbaar, vroegsteStop,
     verloop, opbouw, vuistregel, bereken
   };
