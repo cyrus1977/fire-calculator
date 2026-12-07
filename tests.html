@@ -12,7 +12,7 @@
 <h1>Tests rekenkern</h1>
 <p id="samenvatting"></p>
 <ol id="lijst"></ol>
-<script src="fire.js?v=18"></script>
+<script src="fire.js?v=19"></script>
 <script>
   const F = window.FIRE;
   const lijst = document.getElementById('lijst');
@@ -154,6 +154,22 @@
   });
   test('eenmalig op een leeftijd die voorbij is telt als nu', () =>
     bijna(F.vermogenBijStop({ ...kaal, rendement: 0, inleg: 0, vermogen: 0, eenmalig: 5000, eenmaligLeeftijd: 40 }, 55), 5000, 1e-9));
+
+  test('pensioen: zonder rekenhulp blijft het ingevulde netto pensioen', () =>
+    F.pensioenSchatting(basis, 55, 1) === null && F.metPensioen(basis, 55) === basis || 'rekenhulp actief');
+  test('pensioen: opbouw naar rato tot de stopleeftijd, min belasting', () => {
+    // 48 jaar, AOW op 68: 7 van de 20 jaar → 15.000 + 10.000 × 7/20 = 18.500 bruto, 25% eraf, per maand
+    const q = { ...basis, aowLeeftijd: 68, pensioenOpgebouwd: 15000, pensioenTeBereiken: 25000, pensioenBelasting: 25 };
+    return bijna(F.pensioenSchatting(q, 55, 1), 18500 * 0.75 / 12, 1e-9);
+  });
+  test('pensioen: later stoppen geeft meer pensioen en minder nodig', () => {
+    const q = { ...basis, pensioenOpgebouwd: 15000, pensioenTeBereiken: 25000 };
+    return (F.pensioenSchatting(q, 60, 1) > F.pensioenSchatting(q, 55, 1) && F.bereken(q).pensioen === F.pensioenSchatting(q, 55, 1)) || 'niet zo';
+  });
+  test('pensioen: doorwerken tot de AOW geeft het te bereiken pensioen', () => {
+    const q = { ...basis, aowLeeftijd: 68, pensioenOpgebouwd: 15000, pensioenTeBereiken: 25000, pensioenBelasting: 0 };
+    return bijna(F.pensioenSchatting(q, 70, 1), 25000 / 12, 1e-9);
+  });
 
   test('vuistregel 4%: € 3.000 p/m → € 900.000', () => bijna(F.vuistregel({ uitgaven: 3000, opnamePct: 4 }), 900000, 1e-6));
 

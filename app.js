@@ -29,7 +29,13 @@
                         help: 'In 2026 ongeveer € 1.550 alleenstaand en € 1.100 per persoon samenwonend. AOW bouw je op door in Nederland te wonen, niet door te werken.' },
     aowLeeftijd:      { label: 'AOW vanaf', min: 65, max: 72, step: 0.25, unit: 'jaar',
                         help: 'De AOW-leeftijd ligt vast tot en met 2032 (67 jaar en 3 maanden). Ben je na september 1965 geboren, dan staat hij nog niet vast en schat de app hem uit je geboortejaar. Elk jaar in november wordt hij voor 5 jaar later vastgesteld.' },
-    pensioen:         { label: 'Werkgeverspensioen per maand (netto)', min: 0, max: 6000, step: 25, unit: '€',
+    pensioenOpgebouwd:  { label: 'Pensioen opgebouwd tot nu (bruto per jaar)', min: 0, max: 100000, step: 500, unit: '€',
+                        help: 'Van mijnpensioenoverzicht.nl, alle werkgevers bij elkaar. Vul je dit en het te bereiken pensioen in, dan schat de app je netto pensioen bij je stopleeftijd. Laat beide op € 0 als je het netto maandbedrag liever zelf invult.' },
+    pensioenTeBereiken: { label: 'Te bereiken pensioen (bruto per jaar)', min: 0, max: 150000, step: 500, unit: '€',
+                        help: 'Ook van mijnpensioenoverzicht.nl: wat je krijgt als je doorwerkt tot je AOW-leeftijd. Stop je eerder, dan rekent de app naar rato van de jaren die je nog werkt.' },
+    pensioenBelasting:{ label: 'Belasting op het pensioen', min: 0, max: 50, step: 1, unit: '%', toonAls: q => (q.pensioenOpgebouwd > 0 || q.pensioenTeBereiken > 0) || (q.partner && (q.pensioenOpgebouwd2 > 0 || q.pensioenTeBereiken2 > 0)),
+                        help: 'Inkomstenbelasting en premies over het pensioen, als percentage van het bruto bedrag. Na je AOW-leeftijd is dat bij een gemiddeld pensioen zo’n 20 à 30%.' },
+    pensioen:         { label: 'Werkgeverspensioen per maand (netto)', min: 0, max: 6000, step: 25, unit: '€', toonAls: q => !(q.pensioenOpgebouwd > 0 || q.pensioenTeBereiken > 0),
                         help: 'Kijk op mijnpensioenoverzicht.nl. Let op: als je eerder stopt, bouw je daarna geen pensioen meer op.' },
     pensioenLeeftijd: { label: 'Pensioen vanaf', min: 55, max: 72, step: 0.25, unit: 'jaar' },
     rendement:        { label: 'Nominaal rendement per jaar', min: 0, max: 12, step: 0.1, unit: '%',
@@ -54,9 +60,12 @@
     aow2:             { label: 'AOW per maand (netto)', min: 0, max: 3000, step: 25, unit: '€',
                         help: 'Samenwonend ongeveer € 1.100 netto per persoon (2026).' },
     aowLeeftijd2:     { label: 'AOW vanaf', min: 65, max: 72, step: 0.25, unit: 'jaar' },
-    pensioen2:        { label: 'Pensioen per maand (netto)', min: 0, max: 6000, step: 25, unit: '€',
+    pensioenOpgebouwd2: { label: 'Pensioen opgebouwd tot nu (bruto per jaar)', min: 0, max: 100000, step: 500, unit: '€',
+                        help: 'Van mijnpensioenoverzicht.nl van je partner. Laat beide op € 0 als je het netto maandbedrag liever zelf invult, of als je partner geen pensioen opbouwt.' },
+    pensioenTeBereiken2:{ label: 'Te bereiken pensioen (bruto per jaar)', min: 0, max: 150000, step: 500, unit: '€' },
+    pensioen2:        { label: 'Pensioen per maand (netto)', min: 0, max: 6000, step: 25, unit: '€', toonAls: q => !(q.pensioenOpgebouwd2 > 0 || q.pensioenTeBereiken2 > 0),
                         help: 'Laat op € 0 staan als je partner geen pensioen opbouwt.' },
-    pensioenLeeftijd2:{ label: 'Pensioen vanaf', min: 55, max: 72, step: 0.25, unit: 'jaar', toonAls: q => q.pensioen2 > 0 },
+    pensioenLeeftijd2:{ label: 'Pensioen vanaf', min: 55, max: 72, step: 0.25, unit: 'jaar', toonAls: q => q.pensioen2 > 0 || (q.pensioenOpgebouwd2 > 0 || q.pensioenTeBereiken2 > 0) },
     ikbSaldo2:        { label: 'Spaarverlof nu', min: 0, max: 3600, step: 10, unit: 'uur',
                         help: 'Alleen als je partner bij het Rijk werkt; anders alles hieronder op 0.' },
     ikbPerJaar2:      { label: 'IKB-uren per jaar', min: 0, max: 400, step: 1, unit: 'uur' },
@@ -246,6 +255,15 @@
     label('aow', w('AOW per maand (netto)', 'Jouw AOW per maand (netto)'));
     label('pensioen', w('Werkgeverspensioen per maand (netto)', 'Jouw pensioen per maand (netto)'));
     info('leeftijd-1', `Je bent nu ${c.leeftijd}.`);
+    const geschat = (wie, id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const v = F.pensioenSchatting(c, c.stopleeftijd, wie);
+      el.hidden = v == null;
+      if (v != null) el.textContent = `Geschat netto pensioen als ${c.partner ? `jullie stoppen als jij ${c.stopleeftijd} bent` : `je stopt op ${c.stopleeftijd}`}: ${geld(v)} per maand.`;
+    };
+    geschat(1, 'pensioen-info');
+    geschat(2, 'pensioen-info-2');
     info('leeftijd-2', `Je partner is nu ${c.leeftijd + c.verschil2}, en ${c.stopleeftijd + c.verschil2} als jullie stoppen.`);
   }
 
@@ -271,7 +289,7 @@
     if (c.partner && c.aow > 0 && c.aow2 > 0) {
       const jij = c.aowLeeftijd, partner = c.aowLeeftijd2 - c.verschil2;
       const later = Math.max(jij, partner), eerder = Math.min(jij, partner);
-      const pensioen = c.pensioen + c.pensioen2;
+      const pensioen = u.pensioen + u.pensioen2;
       samenTekst = `<div class="samen">
           <p><strong>AOW samen: ${geld(c.aow + c.aow2)} per maand</strong>, zodra jullie allebei de AOW-leeftijd hebben: als jij ${getal.format(later)} bent.</p>` +
         (later - eerder >= 0.25

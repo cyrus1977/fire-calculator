@@ -20,6 +20,11 @@
     aowLeeftijd: 68,      // verwachte AOW-leeftijd (schatting voor 1978)
     aow: 1550,            // netto AOW per maand (alleenstaand; samenwonend ± 1100 per persoon)
     pensioenLeeftijd: 68, // ingangsleeftijd werkgeverspensioen
+    // Rekenhulp met de bedragen van mijnpensioenoverzicht.nl (bruto per jaar). Zijn ze ingevuld, dan schat de app
+    // het netto pensioen per maand bij de stopleeftijd en negeert hij `pensioen`.
+    pensioenOpgebouwd: 0,  // opgebouwd tot nu
+    pensioenTeBereiken: 0, // te bereiken als je doorwerkt tot je AOW-leeftijd
+    pensioenBelasting: 25, // belasting en premies over het pensioen, in %
     pensioen: 800,        // netto pensioen per maand
     opnamePct: 4,         // opnamepercentage voor de klassieke vuistregel
     ikbSaldo: 300,        // IKB-spaarverlof dat je nu al hebt, in uren
@@ -36,6 +41,8 @@
     aowLeeftijd2: 68,
     pensioen2: 0,         // 0 = geen pensioen
     pensioenLeeftijd2: 68,
+    pensioenOpgebouwd2: 0,
+    pensioenTeBereiken2: 0,
     ikbSaldo2: 0,
     ikbPerJaar2: 0,       // 0 = geen IKB (werkt niet bij het Rijk)
     ikbExtra2: 0,
@@ -85,6 +92,30 @@
     return Math.min(1, Math.max(0, a + 1 - start));
   }
 
+  // Pensioen volgens mijnpensioenoverzicht.nl: de opbouw tot de AOW-leeftijd loopt rechtlijnig van "opgebouwd"
+  // naar "te bereiken" en stopt bij de stopleeftijd. Geeft netto per maand, of null als de rekenhulp niet gebruikt wordt.
+  function pensioenSchatting(p, stop, wie) {
+    const [opg, doel, aowL, nu] = wie === 2
+      ? [p.pensioenOpgebouwd2, p.pensioenTeBereiken2, p.aowLeeftijd2, p.leeftijd + (p.verschil2 || 0)]
+      : [p.pensioenOpgebouwd, p.pensioenTeBereiken, p.aowLeeftijd, p.leeftijd];
+    if (!(opg > 0) && !(doel > 0)) return null;
+    const totaal = Math.max(opg || 0, doel || 0);
+    const deel = aowL > nu ? Math.min(1, Math.max(0, (stop - p.leeftijd) / (aowL - nu))) : 1;
+    const bruto = (opg || 0) + (totaal - (opg || 0)) * deel;
+    return bruto * (1 - (p.pensioenBelasting || 0) / 100) / 12;
+  }
+
+  // De invoer met het pensioen dat bij stoppen op `stop` hoort (alleen anders als de rekenhulp gebruikt wordt).
+  function metPensioen(p, stop) {
+    if (p._pensioenBij === stop) return p;
+    const een = pensioenSchatting(p, stop, 1), twee = p.partner ? pensioenSchatting(p, stop, 2) : null;
+    if (een == null && twee == null) return p;
+    const q = { ...p, _pensioenBij: stop };
+    if (een != null) q.pensioen = een;
+    if (twee != null) q.pensioen2 = twee;
+    return q;
+  }
+
   // Netto inkomen (AOW + pensioen, van jullie allebei) per jaar, als jij a jaar bent.
   function inkomen(p, a) {
     let maand = p.aow * deelJaar(a, p.aowLeeftijd) + p.pensioen * deelJaar(a, p.pensioenLeeftijd);
@@ -123,6 +154,7 @@
   }
   // Opname uit het vermogen in het jaar waarin jij a bent, als jullie op `stop` met verlof gaan.
   function opnameNa(p, stop, a) {
+    p = metPensioen(p, stop);
     const deel = wie => Math.min(1, Math.max(0, stop + verlofJaren(p, stop, wie) - a));
     const gedekt = p.partner ? (deel(1) + deel(2)) / 2 : deel(1);
     return opname(p, a) * (1 - gedekt);
@@ -162,6 +194,7 @@
   // Komt het geld onderweg tekort, dan telt dat als tekort, ook als een latere erfenis het zou aanvullen:
   // je kunt niet lenen op een erfenis die nog moet komen.
   function restBijEinde(p, stop, k) {
+    p = metPensioen(p, stop);
     const r = reeelRendement(p);
     let v = k, laagste = Infinity;
     for (let a = stop, eind = horizon(p); a < eind; a++) {
@@ -208,6 +241,7 @@
   // Vermogen per leeftijd, van nu tot de eindleeftijd, bij een gegeven inleg.
   // Ook bij een tekort loopt de lijn niet onder nul; `op` is de leeftijd waarop het geld op is.
   function verloop(p, stop, inleg) {
+    p = metPensioen(p, stop);
     const r = reeelRendement(p);
     const punten = [];
     let v = p.vermogen, op = null;
@@ -241,6 +275,7 @@
   // Splitst het benodigde vermogen in overbrugging (na het verlof tot het eerste inkomen) en aanvulling daarna,
   // als contante waarde op de stopleeftijd. Zonder belasting, alleen ter indicatie van de verhouding.
   function opbouw(p, stop) {
+    p = metPensioen(p, stop);
     const r = reeelRendement(p);
     const grens = eersteInkomen(p);
     let tot = 0, na = 0, eenmalig = 0;
@@ -258,6 +293,7 @@
 
   function bereken(p) {
     const stop = p.stopleeftijd;
+    p = metPensioen(p, stop);
     const nodig = nodigBijStop(p, stop);
     const verwacht = vermogenBijStop(p, stop);
     return {
@@ -273,6 +309,8 @@
         wie: w, uren: spaarUren(p, stop, w), max: maxSpaarUren(p, w), jaren: verlofJaren(p, stop, w), uitDienst: stop + verlofJaren(p, stop, w)
       })),
       horizon: horizon(p),
+      pensioen: p.pensioen,   // netto per maand, eventueel geschat met de rekenhulp
+      pensioen2: p.pensioen2,
       eersteInkomen: eersteInkomen(p),
       vuistregel: vuistregel(p),
       pad: verloop(p, stop),
@@ -282,7 +320,7 @@
 
   const FIRE = {
     DEFAULTS, MAX_LEEFTIJD, SPAARVERLOF_MAX, AOW_VAST_TOT, opDatum, ikbUrenVoor, aowSchatting, horizon, eersteInkomen,
-    reeelRendement, eenmaligOp, inkomen, opname, opnameNa, belasting, maxSpaarUren, spaarUren, verlofJaren,
+    reeelRendement, eenmaligOp, pensioenSchatting, metPensioen, inkomen, opname, opnameNa, belasting, maxSpaarUren, spaarUren, verlofJaren,
     vermogenBijStop, restBijEinde, nodigBijStop, nodigeInleg, haalbaar, vroegsteStop,
     verloop, opbouw, vuistregel, bereken
   };
