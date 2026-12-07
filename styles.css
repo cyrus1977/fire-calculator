@@ -12,9 +12,9 @@
    werken (dennengroen), spaarverlof (oker), leven van je vermogen (leisteen), AOW en pensioen (pruim). */
 :root {
   --bg: #f3f4f6; --card: #ffffff; --sheet: #ffffff; --text: #1f2328; --muted: #5f6670; --line: #e0e3e7;
-  --accent: #264d80; --accent-soft: #e8eef6; --series-b: #858b93;
-  --werk: #264d80; --verlof: #c08a26; --overbrugging: #5aa0e0; --aow: #187d68;
-  --good: #2c7a4b; --good-soft: #e6f2ea; --warn: #a3560c; --warn-soft: #faefe2; --field: #eceef1;
+  --accent: #1c3557; --accent-soft: #e9eef5; --series-b: #858b93;
+  --werk: #1c3557; --verlof: #4f6079; --overbrugging: #5f95d6; --aow: #b6cdec;
+  --good: #18794e; --good-soft: #e9f5ee; --warn: #b42318; --warn-soft: #fdeeec; --field: #eceef1;
   --radius: 10px;
   --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --serif: var(--font);
@@ -23,9 +23,9 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #161719; --card: #1f2023; --sheet: #1f2023; --text: #e9eaec; --muted: #a0a4aa; --line: #303237;
-    --accent: #8db4ea; --accent-soft: #1f2a38; --series-b: #9a9ea5;
-    --werk: #8db4ea; --verlof: #d9a440; --overbrugging: #3f7fd0; --aow: #3fb39c;
-    --good: #6cc792; --good-soft: #1c2a21; --warn: #eaa75a; --warn-soft: #2e2418; --field: #2b2d31;
+    --accent: #9dbcea; --accent-soft: #1f2836; --series-b: #9a9ea5;
+    --werk: #d0def3; --verlof: #a3afc2; --overbrugging: #4d84cf; --aow: #2a548f;
+    --good: #5cc28a; --good-soft: #17271e; --warn: #f07a6e; --warn-soft: #2e1c1b; --field: #2b2d31;
     color-scheme: dark;
   }
 }
@@ -197,9 +197,9 @@ td.warn { color: var(--warn); }
   }
   :root {
     --bg: #fff; --card: #fff; --sheet: #fff; --text: #1f2328; --muted: #5f6670; --line: #dcdfe3;
-    --accent: #264d80; --accent-soft: #e8eef6; --series-b: #858b93;
-    --werk: #264d80; --verlof: #c08a26; --overbrugging: #5aa0e0; --aow: #187d68;
-    --good: #2c7a4b; --warn: #a3560c;
+    --accent: #1c3557; --accent-soft: #e9eef5; --series-b: #858b93;
+    --werk: #1c3557; --verlof: #4f6079; --overbrugging: #5f95d6; --aow: #b6cdec;
+    --good: #18794e; --warn: #b42318;
     color-scheme: light;
   }
   html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -483,3 +483,6 @@ td.good, td.warn { font-family: var(--font); }
 .ml-baan, .ml-verwacht { border-radius: 3px; }
 .ml-gat { border-radius: 0 3px 3px 0; }
 .ml-namen b { font-weight: 700; font-size: 20px; letter-spacing: -0.01em; }
+/* Schuiven en velden allemaal in de hoofdkleur; de fasekleur zit alleen nog in het blokje bij de kop en in de levenslijn. */
+.groep .field { --fase: var(--accent); }
+@media print { .ml-gat { background: repeating-linear-gradient(135deg, var(--gat) 0 0.6pt, transparent 0.6pt 2.4pt); } }
