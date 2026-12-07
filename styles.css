@@ -6,14 +6,14 @@
   src: url(fonts/atkinson-next-latin-ext.woff2) format('woff2');
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 
-/* Huisstijl "levensplan": koel papier, kasboek-serif voor bedragen en leeftijden.
+/* Huisstijl "levensplan": neutraal grijs papier, kasboek-serif voor bedragen en leeftijden.
    Vier fasekleuren, die op de levenslijn en bij de invoergroepen hetzelfde betekenen:
    werken (dennengroen), spaarverlof (oker), leven van je vermogen (leisteen), AOW en pensioen (pruim). */
 :root {
-  --bg: #eef1ec; --card: #fbfcfa; --sheet: #fbfcfa; --text: #1d2b25; --muted: #5d6b64; --line: #d9dfd8;
-  --accent: #2f6b55; --accent-soft: #e3ece6; --series-b: #7d8a83;
+  --bg: #f3f4f6; --card: #ffffff; --sheet: #ffffff; --text: #1f2328; --muted: #5f6670; --line: #e0e3e7;
+  --accent: #2f6b55; --accent-soft: #e9f0ec; --series-b: #858b93;
   --werk: #2f6b55; --verlof: #a8701a; --overbrugging: #45679a; --aow: #7b4f7c;
-  --good: #2c7a4b; --good-soft: #e3f0e7; --warn: #a3560c; --warn-soft: #f8ecdd; --field: #e7ebe5;
+  --good: #2c7a4b; --good-soft: #e6f2ea; --warn: #a3560c; --warn-soft: #faefe2; --field: #eceef1;
   --radius: 10px;
   --font: 'Atkinson Hyperlegible Next', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   --serif: Charter, 'Bitstream Charter', 'Iowan Old Style', Georgia, serif;
@@ -21,10 +21,10 @@
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #121a16; --card: #19231e; --sheet: #19231e; --text: #e4ebe6; --muted: #98a69e; --line: #2a3730;
-    --accent: #7cc0a2; --accent-soft: #1f3129; --series-b: #8e9b94;
+    --bg: #161719; --card: #1f2023; --sheet: #1f2023; --text: #e9eaec; --muted: #a0a4aa; --line: #303237;
+    --accent: #7cc0a2; --accent-soft: #233029; --series-b: #9a9ea5;
     --werk: #6fb595; --verlof: #dba54f; --overbrugging: #8eaedd; --aow: #c497c3;
-    --good: #6cc792; --good-soft: #17291f; --warn: #eaa75a; --warn-soft: #2d2215; --field: #223029;
+    --good: #6cc792; --good-soft: #1c2a21; --warn: #eaa75a; --warn-soft: #2e2418; --field: #2b2d31;
     color-scheme: dark;
   }
 }
@@ -191,12 +191,12 @@ td.warn { color: var(--warn); }
 @media print {
   @page {
     size: A4; margin: 16mm 17mm 18mm;
-    @bottom-left { content: "FIRE-berekening"; font: 8pt Charter, Georgia, serif; color: #5d6b64; }
-    @bottom-right { content: "pagina " counter(page) " van " counter(pages); font: 8pt Charter, Georgia, serif; color: #5d6b64; }
+    @bottom-left { content: "FIRE-berekening"; font: 8pt Charter, Georgia, serif; color: #5f6670; }
+    @bottom-right { content: "pagina " counter(page) " van " counter(pages); font: 8pt Charter, Georgia, serif; color: #5f6670; }
   }
   :root {
-    --bg: #fff; --card: #fff; --sheet: #fff; --text: #1d2b25; --muted: #5d6b64; --line: #d5dcd6;
-    --accent: #2f6b55; --accent-soft: #e6eee9; --series-b: #7d8a83;
+    --bg: #fff; --card: #fff; --sheet: #fff; --text: #1f2328; --muted: #5f6670; --line: #dcdfe3;
+    --accent: #2f6b55; --accent-soft: #e9f0ec; --series-b: #858b93;
     --werk: #2f6b55; --verlof: #a8701a; --overbrugging: #45679a; --aow: #7b4f7c;
     --good: #2c7a4b; --warn: #a3560c;
     color-scheme: light;
@@ -331,7 +331,7 @@ td.good, td.warn { font-family: var(--font); }
    Rustiger vlakken met een zachte schaduw, schuiven in de kleur van hun fase,
    en één opvallend element: de meetlat in de uitkomst. */
 [hidden] { display: none !important; }
-:root { --schaduw: 0 1px 2px rgba(29, 43, 37, .05), 0 10px 28px -18px rgba(29, 43, 37, .35); }
+:root { --schaduw: 0 1px 2px rgba(20, 22, 26, .05), 0 10px 28px -18px rgba(20, 22, 26, .3); }
 @media (prefers-color-scheme: dark) { :root { --schaduw: 0 1px 0 rgba(255, 255, 255, .03) inset; } }
 
 @media screen {
