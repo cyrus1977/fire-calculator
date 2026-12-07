@@ -19,8 +19,13 @@
     aow: 1100,            // netto AOW per maand
     pensioenLeeftijd: 68, // ingangsleeftijd werkgeverspensioen
     pensioen: 800,        // netto pensioen per maand
-    opnamePct: 4          // opnamepercentage voor de klassieke vuistregel
+    opnamePct: 4,         // opnamepercentage voor de klassieke vuistregel
+    ikbSaldo: 300,        // IKB-spaarverlof dat je nu al hebt, in uren
+    ikbPerJaar: 94,       // uren die er elk jaar bij komen (64 + 30 extra voor geboren 1973-1977)
+    urenPerWeek: 36       // contracturen per week
   };
+
+  const SPAARVERLOF_MAX = 3600; // maximum IKB-spaarverlof bij 36 uur per week (CAO Rijk), naar rato bij deeltijd
 
   const MAX_LEEFTIJD = 80;
 
@@ -43,6 +48,25 @@
     return Math.max(0, 12 * p.uitgaven - inkomen(p, a));
   }
 
+  // IKB-spaarverlof (CAO Rijk). Je neemt het op vanaf je stopleeftijd: je salaris loopt dan door,
+  // dus pas na het verlof begint je vermogen te betalen. Tijdens het verlof leg je niets meer in.
+  function maxSpaarUren(p) {
+    return SPAARVERLOF_MAX * p.urenPerWeek / 36;
+  }
+  function spaarUren(p, stop) {
+    const opgebouwd = p.ikbSaldo + Math.max(0, stop - p.leeftijd) * p.ikbPerJaar;
+    return Math.max(0, Math.min(maxSpaarUren(p), opgebouwd));
+  }
+  // Lengte van het spaarverlof in jaren (52 weken van `urenPerWeek` uur).
+  function verlofJaren(p, stop) {
+    return p.urenPerWeek > 0 ? spaarUren(p, stop) / (p.urenPerWeek * 52) : 0;
+  }
+  // Opname uit je vermogen in het jaar op leeftijd a, als je op `stop` met verlof gaat.
+  function opnameNa(p, stop, a) {
+    const inVerlof = Math.min(1, Math.max(0, stop + verlofJaren(p, stop) - a));
+    return opname(p, a) * (1 - inVerlof);
+  }
+
   function belasting(p, v) {
     return (p.box3 / 100) * Math.max(0, v - p.vrijstelling);
   }
@@ -53,8 +77,8 @@
   }
 
   // Eén jaar opnemen: opname en belasting aan het begin van het jaar, daarna rendement.
-  function jaarOpnemen(p, v, a, r) {
-    return (v - opname(p, a) - belasting(p, Math.max(0, v))) * (1 + r);
+  function jaarOpnemen(p, v, a, r, stop) {
+    return (v - opnameNa(p, stop, a) - belasting(p, Math.max(0, v))) * (1 + r);
   }
 
   // Vermogen op de stopleeftijd als je tot dan blijft inleggen.
@@ -69,7 +93,7 @@
   function restBijEinde(p, stop, k) {
     const r = reeelRendement(p);
     let v = k;
-    for (let a = stop; a < p.eindleeftijd; a++) v = jaarOpnemen(p, v, a, r);
+    for (let a = stop; a < p.eindleeftijd; a++) v = jaarOpnemen(p, v, a, r, stop);
     return v;
   }
 
@@ -117,22 +141,22 @@
       if (a === p.eindleeftijd) break;
       if (a < stop) v = jaarSparen(p, v, inleg == null ? p.inleg : inleg, r);
       else {
-        if (v <= 0) { if (op == null) op = a; v = 0; continue; }
-        v = jaarOpnemen(p, v, a, r);
+        if (v <= 0 && opnameNa(p, stop, a) > 0) { if (op == null) op = a; v = 0; continue; }
+        v = jaarOpnemen(p, v, a, r, stop);
         if (v < 0 && op == null) op = a + 1;
       }
     }
     return { punten, op };
   }
 
-  // Splitst het benodigde vermogen in overbrugging (tot AOW/pensioen) en aanvulling daarna,
+  // Splitst het benodigde vermogen in overbrugging (na het verlof tot AOW/pensioen) en aanvulling daarna,
   // als contante waarde op de stopleeftijd. Zonder belasting, alleen ter indicatie van de verhouding.
   function opbouw(p, stop) {
     const r = reeelRendement(p);
     const grens = Math.min(p.aowLeeftijd, p.pensioenLeeftijd);
     let tot = 0, na = 0;
     for (let a = stop; a < p.eindleeftijd; a++) {
-      const cw = opname(p, a) / Math.pow(1 + r, a - stop);
+      const cw = opnameNa(p, stop, a) / Math.pow(1 + r, a - stop);
       if (a + 1 <= grens) tot += cw; else na += cw;
     }
     return { overbrugging: tot, aanvulling: na };
@@ -155,6 +179,7 @@
       nodigeInleg: nodigeInleg(p, stop),
       vroegste: vroegsteStop(p),
       opbouw: opbouw(p, stop),
+      verlof: { uren: spaarUren(p, stop), max: maxSpaarUren(p), jaren: verlofJaren(p, stop), uitDienst: stop + verlofJaren(p, stop) },
       vuistregel: vuistregel(p),
       pad: verloop(p, stop),
       padNodig: verloop(p, stop, nodigeInleg(p, stop))
@@ -162,7 +187,8 @@
   }
 
   const FIRE = {
-    DEFAULTS, MAX_LEEFTIJD, reeelRendement, inkomen, opname, belasting,
+    DEFAULTS, MAX_LEEFTIJD, SPAARVERLOF_MAX, reeelRendement, inkomen, opname, opnameNa, belasting,
+    maxSpaarUren, spaarUren, verlofJaren,
     vermogenBijStop, restBijEinde, nodigBijStop, nodigeInleg, haalbaar, vroegsteStop,
     verloop, opbouw, vuistregel, bereken
   };

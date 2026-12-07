@@ -29,7 +29,7 @@
   const bijna = (a, b, tol = 1) => Math.abs(a - b) <= tol || `${a} ≠ ${b}`;
   const basis = { ...F.DEFAULTS };
   // Eenvoudig scenario zonder belasting, kosten en inflatie: na te rekenen met de hand.
-  const kaal = { ...basis, kosten: 0, inflatie: 0, box3: 0, aow: 0, pensioen: 0 };
+  const kaal = { ...basis, kosten: 0, inflatie: 0, box3: 0, aow: 0, pensioen: 0, ikbSaldo: 0, ikbPerJaar: 0 };
 
   test('reëel rendement 6% − 0% bij 0% inflatie is 6%', () => bijna(F.reeelRendement({ rendement: 6, kosten: 0, inflatie: 0 }), 0.06, 1e-12));
   test('reëel rendement (1,06−0,003)/1,025−1', () => bijna(F.reeelRendement(basis), 1.057 / 1.025 - 1, 1e-12));
@@ -76,9 +76,33 @@
     return bijna(v.punten[v.punten.length - 1].vermogen, 0, 5);
   });
   test('verloop meldt wanneer het geld op is', () => {
-    const v = F.verloop({ ...basis, vermogen: 0, inleg: 0 }, 55);
+    const v = F.verloop({ ...basis, vermogen: 0, inleg: 0, ikbSaldo: 0, ikbPerJaar: 0 }, 55);
     return v.op === 55 || `op=${v.op}`;
   });
+  test('met spaarverlof is het geld pas na het verlof op', () => {
+    const q = { ...basis, vermogen: 0, inleg: 0, ikbSaldo: 1872, ikbPerJaar: 0, urenPerWeek: 36 }; // 52 weken = 1 jaar
+    const v = F.verloop(q, 55);
+    return v.op === 56 || `op=${v.op}`;
+  });
+
+  test('IKB: saldo + jaren × uren per jaar', () =>
+    bijna(F.spaarUren({ ...basis, leeftijd: 48, ikbSaldo: 300, ikbPerJaar: 94 }, 55), 300 + 7 * 94, 1e-9));
+  test('IKB: maximaal 3.600 uur bij 36 uur, 2.400 bij 24 uur', () =>
+    bijna(F.spaarUren({ ...basis, ikbSaldo: 5000, urenPerWeek: 36 }, 55), 3600, 1e-9) === true &&
+    bijna(F.spaarUren({ ...basis, ikbSaldo: 5000, urenPerWeek: 24 }, 55), 2400, 1e-9));
+  test('IKB: 1.872 uur bij 36 uur per week = 1 jaar verlof', () =>
+    bijna(F.verlofJaren({ ...basis, ikbSaldo: 1872, ikbPerJaar: 0, urenPerWeek: 36 }, 55), 1, 1e-9));
+  test('IKB: een half jaar verlof halveert de opname in het eerste jaar', () => {
+    const q = { ...kaal, ikbSaldo: 936, urenPerWeek: 36, uitgaven: 1000 };
+    return bijna(F.opnameNa(q, 55, 55), 6000, 1e-9) === true && bijna(F.opnameNa(q, 55, 56), 12000, 1e-9);
+  });
+  test('IKB: een jaar verlof = benodigd vermogen van een jaar later stoppen, contant gemaakt', () => {
+    const q = { ...kaal, rendement: 5, uitgaven: 1000, eindleeftijd: 65, ikbSaldo: 1872, urenPerWeek: 36 };
+    const zonder = { ...q, ikbSaldo: 0 };
+    return bijna(F.nodigBijStop(q, 55), F.nodigBijStop(zonder, 56) / 1.05, 0.01);
+  });
+  test('IKB verlaagt het benodigde vermogen', () =>
+    F.nodigBijStop(basis, 55) < F.nodigBijStop({ ...basis, ikbSaldo: 0, ikbPerJaar: 0 }, 55) || 'niet lager');
   test('vuistregel 4%: € 3.000 p/m → € 900.000', () => bijna(F.vuistregel({ uitgaven: 3000, opnamePct: 4 }), 900000, 1e-6));
 
   document.getElementById('samenvatting').innerHTML =

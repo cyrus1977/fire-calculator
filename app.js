@@ -30,6 +30,12 @@
                         help: 'Als percentage van je vermogen boven de vrijstelling. 2,16% = 36% over een forfaitair rendement van 6%. Vanaf 2028 wil het kabinet belasten over het werkelijke rendement.' },
     vrijstelling:     { label: 'Vrijstelling box 3', min: 0, max: 150000, step: 1000, unit: '€',
                         help: 'Met een fiscaal partner is de vrijstelling twee keer zo hoog.' },
+    ikbSaldo:         { label: 'Spaarverlof dat je nu hebt', min: 0, max: 3600, step: 10, unit: 'uur',
+                        help: 'Je huidige saldo IKB-spaarverlof; dat zie je in P-Direkt.' },
+    ikbPerJaar:       { label: 'Uren die je per jaar spaart', min: 0, max: 400, step: 1, unit: 'uur',
+                        help: 'Geboren in 1973 t/m 1977: 64 + 30 extra = 94 IKB-uren per jaar tot de AOW. Tel er gespaarde compensatie- of overwerkuren bij op. Zet op 0 als je geen IKB hebt.' },
+    urenPerWeek:      { label: 'Contracturen per week', min: 1, max: 40, step: 1, unit: 'uur',
+                        help: 'Je kunt maximaal 3.600 uur sparen bij 36 uur per week, naar rato bij deeltijd. Een week verlof kost je contracturen.' },
     opnamePct:        { label: 'Opnamepercentage vuistregel', min: 2, max: 6, step: 0.1, unit: '%',
                         help: 'Alleen voor de vergelijking met de bekende 4%-regel.' }
   };
@@ -132,6 +138,11 @@
 
     const ob = u.opbouw, obTot = ob.overbrugging + ob.aanvulling || 1;
     const grens = Math.min(p.aowLeeftijd, p.pensioenLeeftijd);
+    const vl = u.verlof, uitDienst = Math.round(vl.uitDienst * 10) / 10;
+    const verlofTekst = vl.uren > 0
+      ? `<p class="verlof">Op je ${stop}e heb je ${getal.format(Math.round(vl.uren))} uur IKB-spaarverlof${vl.uren >= vl.max - 0.5 ? ' (het maximum)' : ''}. ` +
+        `Dat is ${getal.format(Math.round(vl.uren / p.urenPerWeek))} weken verlof met behoud van salaris: je stopt op ${stop} met werken, maar je vermogen hoeft pas vanaf ${getal.format(uitDienst)} jaar te betalen.</p>`
+      : '';
 
     document.getElementById('uitkomst').innerHTML = `
       <section class="card hero">
@@ -139,6 +150,7 @@
         <p class="hero-num">${geld(u.nodig)}</p>
         <p class="hero-sub">Verwacht op je ${stop}e: <strong>${geld(u.verwacht)}</strong></p>
         ${status}
+        ${verlofTekst}
       </section>
 
       <div class="tiles">
@@ -165,7 +177,7 @@
           <span class="seg seg-a" style="flex:${ob.overbrugging}"></span><span class="seg seg-b" style="flex:${ob.aanvulling}"></span>
         </div>
         <dl class="list">
-          <div><dt><i class="sw sw-a"></i>Overbrugging ${stop}–${getal.format(grens)}: je leeft volledig van je vermogen</dt><dd>${geld(ob.overbrugging)}</dd></div>
+          <div><dt><i class="sw sw-a"></i>Overbrugging ${getal.format(Math.min(uitDienst, grens))}–${getal.format(grens)}: je leeft volledig van je vermogen</dt><dd>${geld(ob.overbrugging)}</dd></div>
           <div><dt><i class="sw sw-b"></i>Aanvulling vanaf ${getal.format(grens)}: het deel dat AOW en pensioen niet dekken</dt><dd>${geld(ob.aanvulling)}</dd></div>
           <div class="sub"><dt>Box 3-belasting komt hier nog bij</dt><dd>${geld(u.nodig - obTot)}</dd></div>
         </dl>
@@ -198,6 +210,7 @@
         <ul>
           <li>Alles is in euro's van nu. Daarom rekent de calculator met het <em>reële</em> rendement: rendement min kosten, gecorrigeerd voor inflatie. AOW, pensioen en uitgaven groeien zo vanzelf mee met de inflatie.</li>
           <li>Het benodigde vermogen is het bedrag waarmee je geld precies tot je ${p.eindleeftijd}e reikt, als je elk jaar je uitgaven min AOW en pensioen opneemt en box 3 betaalt.</li>
+          <li>IKB-spaarverlof neem je op vanaf je stopleeftijd. Je salaris loopt dan door, dus in die periode haal je niets uit je vermogen en leg je ook niets meer in. Opbouw van pensioen en nieuwe IKB-uren tijdens het verlof zijn niet meegeteld.</li>
           <li>Box 3 wordt elk jaar betaald over je vermogen boven de vrijstelling. Opnames uit box 3 zijn verder onbelast, dus je netto uitgaven zijn ook wat je opneemt.</li>
           <li>Het rendement is elk jaar gelijk. In het echt schommelt het, en een slechte beurs vlak na je stoppen weegt zwaar. Kijk daarom ook naar de tabel met lagere rendementen, of houd een buffer aan.</li>
           <li>Niet meegenomen: je huis (overwaarde of aflossen), erfenissen, lijfrente of andere fiscale potjes, en dat je uitgaven met de jaren kunnen veranderen.</li>
@@ -216,7 +229,7 @@
   function tabelPad(u) {
     const nodig = new Map(u.padNodig.punten.map(x => [x.leeftijd, x.vermogen]));
     const rijen = u.pad.punten.map(x =>
-      `<tr${x.leeftijd === p.stopleeftijd ? ' class="hl"' : ''}><td>${x.leeftijd}</td><td>${geld(x.vermogen)}</td><td>${geld(nodig.get(x.leeftijd))}</td><td>${geld(F.opname(p, x.leeftijd) * (x.leeftijd >= p.stopleeftijd ? 1 : 0) / 12)}</td></tr>`).join('');
+      `<tr${x.leeftijd === p.stopleeftijd ? ' class="hl"' : ''}><td>${x.leeftijd}</td><td>${geld(x.vermogen)}</td><td>${geld(nodig.get(x.leeftijd))}</td><td>${geld((x.leeftijd >= p.stopleeftijd ? F.opnameNa(p, p.stopleeftijd, x.leeftijd) : 0) / 12)}</td></tr>`).join('');
     return `<div class="scroll"><table><thead><tr><th>Leeftijd</th><th>Verwacht</th><th>Precies genoeg</th><th>Opname per maand</th></tr></thead><tbody>${rijen}</tbody></table></div>`;
   }
 
@@ -279,6 +292,7 @@
     box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="Verwacht vermogen per leeftijd, van ${x0} tot ${x1}">
       ${grid}
       ${markeer(p.stopleeftijd, 'stop')}
+      ${u.verlof.jaren >= 0.5 ? markeer(u.verlof.uitDienst, 'uit dienst') : ''}
       ${markeer(p.aowLeeftijd, 'AOW')}
       <path class="area" d="${vlak}"/>
       <path class="line-b" d="${lijn(b)}"/>
@@ -318,6 +332,68 @@
     Object.keys(VELDEN).forEach(toonVeld);
     bewaar();
     render();
+  });
+
+  // ---------- Invoer als bestand ----------
+
+  const melding = (tekst, fout) => {
+    const el = document.getElementById('bestand-melding');
+    el.textContent = tekst;
+    el.classList.toggle('fout', !!fout);
+  };
+
+  // Op iPhone en iPad via het deelmenu (Bewaar in Bestanden, AirDrop, mail); elders als download.
+  document.getElementById('opslaan').addEventListener('click', async () => {
+    const inhoud = { app: 'fire-calculator', versie: 1, opgeslagen: new Date().toISOString().slice(0, 10), invoer: p };
+    const naam = `fire-invoer-${inhoud.opgeslagen}.json`;
+    const blob = new Blob([JSON.stringify(inhoud, null, 2)], { type: 'application/json' });
+    const aanraak = window.matchMedia('(pointer: coarse)').matches;
+    if (aanraak && typeof File === 'function' && navigator.canShare) {
+      const bestand = new File([blob], naam, { type: 'application/json' });
+      if (navigator.canShare({ files: [bestand] })) {
+        try {
+          await navigator.share({ files: [bestand] });
+          melding('Bewaard als ' + naam + '.');
+        } catch (e) {
+          if (e.name !== 'AbortError') melding('Opslaan lukte niet.', true);
+        }
+        return;
+      }
+    }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = naam;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    melding('Opgeslagen als ' + naam + ' (in je downloads).');
+  });
+
+  const kiezer = document.getElementById('bestand');
+  document.getElementById('inlezen').addEventListener('click', () => kiezer.click());
+  kiezer.addEventListener('change', async () => {
+    const bestand = kiezer.files[0];
+    kiezer.value = '';
+    if (!bestand) return;
+    try {
+      const data = JSON.parse(await bestand.text());
+      const invoer = data && typeof data.invoer === 'object' ? data.invoer : data;
+      const nieuw = { ...F.DEFAULTS };
+      let gevonden = 0;
+      for (const k of Object.keys(nieuw)) {
+        if (Number.isFinite(invoer[k])) { nieuw[k] = Math.max(0, invoer[k]); gevonden++; }
+      }
+      if (!gevonden) throw new Error('geen invoer');
+      p = nieuw;
+      Object.keys(VELDEN).forEach(toonVeld);
+      bewaar();
+      render();
+      melding(`Ingelezen uit ${bestand.name}.` + (gevonden < Object.keys(nieuw).length ? ' Ontbrekende waarden staan op de standaardwaarde.' : ''));
+    } catch (e) {
+      melding('Dit bestand kan ik niet lezen. Kies een bestand dat je met "Opslaan als bestand" hebt gemaakt.', true);
+    }
   });
   let breedte = 0;
   window.addEventListener('resize', () => {
