@@ -23,7 +23,8 @@
     pensioen: 800,        // netto pensioen per maand
     opnamePct: 4,         // opnamepercentage voor de klassieke vuistregel
     ikbSaldo: 300,        // IKB-spaarverlof dat je nu al hebt, in uren
-    ikbPerJaar: 64,       // uren die er elk jaar bij komen (94 voor wie in 1973-1977 geboren is)
+    ikbPerJaar: 64,       // IKB-uren die er elk jaar bij komen (94 voor wie in 1973-1977 geboren is)
+    ikbExtra: 0,          // compensatie- en overwerkuren die je elk jaar aan je spaarverlof toevoegt
     urenPerWeek: 36,      // contracturen per week
     // Partner (1 = ja). Jullie stoppen tegelijk: op jouw stopleeftijd.
     partner: 0,
@@ -35,6 +36,7 @@
     pensioenLeeftijd2: 68,
     ikbSaldo2: 0,
     ikbPerJaar2: 0,       // 0 = geen IKB (werkt niet bij het Rijk)
+    ikbExtra2: 0,
     urenPerWeek2: 36
   };
 
@@ -98,8 +100,8 @@
   // `wie` is 1 (jij) of 2 (partner). Met een partner draagt ieder salaris de helft van de uitgaven.
   function ikb(p, wie) {
     return wie === 2
-      ? { saldo: p.ikbSaldo2, perJaar: p.ikbPerJaar2, uren: p.urenPerWeek2 }
-      : { saldo: p.ikbSaldo, perJaar: p.ikbPerJaar, uren: p.urenPerWeek };
+      ? { saldo: p.ikbSaldo2, perJaar: p.ikbPerJaar2 + (p.ikbExtra2 || 0), uren: p.urenPerWeek2 }
+      : { saldo: p.ikbSaldo, perJaar: p.ikbPerJaar + (p.ikbExtra || 0), uren: p.urenPerWeek };
   }
   function maxSpaarUren(p, wie) {
     return SPAARVERLOF_MAX * ikb(p, wie).uren / 36;

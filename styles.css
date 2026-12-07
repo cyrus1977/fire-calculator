@@ -150,3 +150,42 @@ td.warn { color: var(--warn); }
 .vink { display: flex; align-items: center; gap: 10px; font-size: 15px; cursor: pointer; }
 .vink input { width: 22px; height: 22px; accent-color: var(--accent); margin: 0; }
 .leeftijd-info { margin: 6px 0 14px; }
+
+.intro { margin: 0; font-size: 14px; color: var(--muted); background: var(--accent-soft); border-color: transparent; }
+.intro strong { color: var(--text); }
+
+/* PDF / afdrukken */
+@media screen { .alleen-print { display: none; } }
+@media print {
+  @page { margin: 14mm; }
+  body { background: #fff; color: #000; font-size: 11pt; }
+  .top, .inputs, .balk, .foot, .tabel-wrap summary, .info, .tip, .hover { display: none !important; }
+  .layout { display: block; max-width: none; padding: 0; }
+  .results { display: block; }
+  .card { border: 1px solid #ccc; break-inside: avoid; margin-bottom: 10px; box-shadow: none; }
+  .tiles { grid-template-columns: repeat(3, 1fr); margin-bottom: 10px; }
+  .hero-num { font-size: 30pt; }
+  .afdruk-kop h1 { font-size: 20pt; margin: 0 0 4px; }
+  .afdruk-kop p { margin: 0 0 12px; color: #444; font-size: 10pt; }
+  .afdruk-kop h2 { margin: 0 0 6px; }
+  .afdruk-kop { break-after: page; }
+  .uitgangspunten { width: 100%; font-size: 10pt; }
+  .uitgangspunten td { padding: 3px 6px; }
+  .uitgangspunten td:last-child { text-align: right; font-weight: 700; }
+  .uitgangspunten .groep th { text-align: left; color: #000; padding-top: 10px; border-bottom: 1px solid #999; }
+  .scroll { overflow: visible; }
+  table { font-size: 9pt; }
+  .tabel-wrap table tr { break-inside: avoid; }
+}
+
+/* Uitleg achter een i-knopje */
+.field-head { position: relative; }
+.label-wrap { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.info { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--muted); background: transparent; color: var(--muted);
+  font: 700 12px/1 Georgia, serif; font-style: italic; padding: 0; cursor: help; display: inline-grid; place-items: center; }
+.info:hover, .info:focus-visible, .label-wrap.open .info { border-color: var(--accent); color: var(--accent); outline: none; }
+.uitleg { display: none; position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 10;
+  background: var(--text); color: var(--bg); font-size: 13px; line-height: 1.4; padding: 8px 10px; border-radius: 8px;
+  box-shadow: 0 6px 18px rgba(0,0,0,.18); }
+@media (hover: hover) { .label-wrap:hover .uitleg { display: block; } }
+.label-wrap:focus-within .uitleg, .label-wrap.open .uitleg { display: block; }

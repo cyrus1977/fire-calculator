@@ -27,9 +27,10 @@
     pensioen:         { label: 'Werkgeverspensioen per maand (netto)', min: 0, max: 6000, step: 25, unit: '€',
                         help: 'Kijk op mijnpensioenoverzicht.nl. Let op: als je eerder stopt, bouw je daarna geen pensioen meer op.' },
     pensioenLeeftijd: { label: 'Pensioen vanaf', min: 55, max: 72, step: 0.25, unit: 'jaar' },
-    rendement:        { label: 'Rendement per jaar', min: 0, max: 12, step: 0.1, unit: '%',
-                        help: 'Gemiddeld, vóór inflatie. Een wereldwijd aandelenfonds deed historisch zo’n 6 à 7%.' },
-    inflatie:         { label: 'Inflatie per jaar', min: 0, max: 8, step: 0.1, unit: '%' },
+    rendement:        { label: 'Nominaal rendement per jaar', min: 0, max: 12, step: 0.1, unit: '%',
+                        help: 'Gemiddeld, vóór inflatie en kosten. Een wereldwijd aandelenfonds deed historisch zo’n 6 à 7%.' },
+    inflatie:         { label: 'Inflatie per jaar', min: 0, max: 8, step: 0.1, unit: '%',
+                        help: 'De uitkomst hangt af van het reële rendement: rendement min kosten, na inflatie. Dat zie je rechts bij de uitkomst.' },
     kosten:           { label: 'Beleggingskosten per jaar', min: 0, max: 3, step: 0.05, unit: '%' },
     box3:             { label: 'Box 3-belasting per jaar', min: 0, max: 4, step: 0.01, unit: '%',
                         help: 'Als percentage van je vermogen boven de vrijstelling. 2,16% = 36% over een forfaitair rendement van 6%. Vanaf 2028 wil het kabinet belasten over het werkelijke rendement.' },
@@ -37,8 +38,10 @@
                         help: 'Per persoon. Met een partner telt de app hem dubbel.' },
     ikbSaldo:         { label: 'Spaarverlof dat je nu hebt', min: 0, max: 3600, step: 10, unit: 'uur',
                         help: 'Je huidige saldo IKB-spaarverlof; dat zie je in P-Direkt. Werk je niet bij het Rijk, zet dan alles hier op 0.' },
-    ikbPerJaar:       { label: 'Uren die je per jaar spaart', min: 0, max: 400, step: 1, unit: 'uur',
-                        help: 'Geboren in 1973 t/m 1977: 64 + 30 extra = 94 IKB-uren per jaar tot de AOW. Tel er gespaarde compensatie- of overwerkuren bij op. Zet op 0 als je geen IKB hebt.' },
+    ikbPerJaar:       { label: 'IKB-uren per jaar', min: 0, max: 400, step: 1, unit: 'uur',
+                        help: 'Geboren in 1973 t/m 1977: 64 + 30 extra = 94 IKB-uren per jaar tot de AOW, anders 64. Zet op 0 als je geen IKB hebt.' },
+    ikbExtra:         { label: 'Compensatie-/overwerkuren per jaar', min: 0, max: 100, step: 1, unit: 'uur',
+                        help: 'Uren die je elk jaar extra aan je spaarverlof toevoegt, bijvoorbeeld 32 uur compensatie voor overwerk.' },
     urenPerWeek:      { label: 'Contracturen per week', min: 1, max: 40, step: 1, unit: 'uur',
                         help: 'Je kunt maximaal 3.600 uur sparen bij 36 uur per week, naar rato bij deeltijd. Een week verlof kost je contracturen.' },
     geboortejaar2:    { label: 'Geboortejaar', min: 1940, max: 2008, step: 1, unit: '', jaartal: true },
@@ -51,7 +54,8 @@
     pensioenLeeftijd2:{ label: 'Pensioen vanaf', min: 55, max: 72, step: 0.25, unit: 'jaar', toonAls: q => q.pensioen2 > 0 },
     ikbSaldo2:        { label: 'Spaarverlof nu', min: 0, max: 3600, step: 10, unit: 'uur',
                         help: 'Alleen als je partner bij het Rijk werkt; anders alles hieronder op 0.' },
-    ikbPerJaar2:      { label: 'Uren per jaar erbij', min: 0, max: 400, step: 1, unit: 'uur' },
+    ikbPerJaar2:      { label: 'IKB-uren per jaar', min: 0, max: 400, step: 1, unit: 'uur' },
+    ikbExtra2:        { label: 'Compensatie-/overwerkuren per jaar', min: 0, max: 100, step: 1, unit: 'uur' },
     urenPerWeek2:     { label: 'Contracturen per week', min: 1, max: 40, step: 1, unit: 'uur' },
     opnamePct:        { label: 'Opnamepercentage vuistregel', min: 2, max: 6, step: 0.1, unit: '%',
                         help: 'Alleen voor de vergelijking met de bekende 4%-regel.' }
@@ -124,13 +128,16 @@
         el.querySelector('input').addEventListener('change', e => zet(k, e.target.checked ? 1 : 0, 'keuze'));
         return;
       }
+      const info = d.help
+        ? `<button type="button" class="info" aria-label="Uitleg bij ${esc(d.label)}" aria-describedby="uitleg-${k}">i</button>` +
+          `<span class="uitleg" id="uitleg-${k}" role="tooltip">${esc(d.help)}</span>`
+        : '';
       el.innerHTML =
-        `<div class="field-head"><label for="${id}">${esc(d.label)}</label>` +
+        `<div class="field-head"><span class="label-wrap"><label for="${id}">${esc(d.label)}</label>${info}</span>` +
         `<span class="num-wrap">${d.unit === '€' ? '<span class="unit">€</span>' : ''}` +
         `<input id="${id}" type="text" inputmode="decimal" class="num">` +
         `${d.unit !== '€' ? `<span class="unit">${esc(d.unit)}</span>` : ''}</span></div>` +
-        `<input type="range" min="${d.min}" max="${d.max}" step="${d.step}" aria-label="${esc(d.label)}">` +
-        (d.help ? `<p class="help">${esc(d.help)}</p>` : '');
+        `<input type="range" min="${d.min}" max="${d.max}" step="${d.step}" aria-label="${esc(d.label)}">`;
       const num = el.querySelector('.num'), schuif = el.querySelector('input[type=range]');
       schuif.addEventListener('input', () => zet(k, Number(schuif.value), 'schuif'));
       num.addEventListener('input', () => {
@@ -140,6 +147,16 @@
       num.addEventListener('blur', () => toonVeld(k));
     });
   }
+
+  // Uitleg bij een veld: met de muis erboven (zie CSS), of tikken op de i (aanraakscherm). Tik ernaast of Esc sluit hem.
+  document.addEventListener('click', e => {
+    const knop = e.target.closest('.info');
+    document.querySelectorAll('.label-wrap.open').forEach(w => { if (!knop || w !== knop.parentElement) w.classList.remove('open'); });
+    if (knop) knop.parentElement.classList.toggle('open');
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') document.querySelectorAll('.label-wrap.open').forEach(w => w.classList.remove('open'));
+  });
 
   // Accepteert "150.000", "150000", "2,5" en "2.5".
   function leesGetal(s) {
@@ -242,6 +259,7 @@
       ? `<p class="hero-sub">Jullie stoppen tegelijk: jij bent dan ${stop}, je partner ${stop + c.verschil2}.</p>` : '';
 
     document.getElementById('uitkomst').innerHTML = `
+      ${afdrukKop()}
       <section class="card hero">
         <p class="hero-label">Nodig op je ${stop}e</p>
         <p class="hero-num">${geld(u.nodig)}</p>
@@ -325,6 +343,31 @@
       `<span><small>Nodig op ${stop}</small>${kort(u.nodig)}</span>` +
       `<span><small>Verwacht</small>${kort(u.verwacht)}</span>` +
       `<span class="${u.haalbaar ? 'good' : 'warn'}"><small>${u.haalbaar ? 'Speling' : 'Tekort'}</small>${kort(Math.abs(u.verschil))}</span>`;
+  }
+
+  // Alleen in de PDF: titel, datum en al je uitgangspunten, zodat het verslag op zichzelf staat.
+  function afdrukKop() {
+    const groepen = [...document.querySelectorAll('#invoer section.card')].filter(s => !s.hidden && s.querySelector('.field'));
+    const rijen = groepen.map(s => {
+      const velden = [...s.querySelectorAll('.field')].filter(el => !el.hidden && VELDEN[el.dataset.key]);
+      return `<tr class="groep"><th colspan="2">${esc(s.querySelector('h2').textContent)}</th></tr>` + velden.map(el => {
+        const k = el.dataset.key, d = VELDEN[k];
+        let w;
+        if (d.keuze) w = d.keuze[Math.round(p[k]) - 1] || '';
+        else if (d.vink) w = p[k] ? 'ja' : 'nee';
+        else if (d.jaartal) w = String(Math.round(p[k]));
+        else if (d.unit === '€') w = geld(p[k]);
+        else w = getal.format(p[k]) + (d.unit ? ' ' + d.unit : '');
+        return `<tr><td>${esc(d.label)}</td><td>${esc(w)}</td></tr>`;
+      }).join('');
+    }).join('');
+    const datum = new Date().toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' });
+    return `<section class="alleen-print afdruk-kop">
+        <h1>FIRE-berekening</h1>
+        <p>Gemaakt op ${datum} met de FIRE-calculator. Alle bedragen in euro's van nu. Dit is een rekenmodel, geen financieel advies.</p>
+        <h2>Uitgangspunten</h2>
+        <table class="uitgangspunten">${rijen}</table>
+      </section>`;
   }
 
   function tabelPad(u) {
@@ -471,6 +514,18 @@
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     melding('Opgeslagen als ' + naam + ' (in je downloads).');
+  });
+
+  // PDF via de afdrukweergave van de browser: kies daar "Bewaar als PDF" (op iPhone en iPad: deel-knop → Bewaar in Bestanden).
+  document.getElementById('pdf')?.addEventListener('click', () => {
+    render(); // uitgangspunten in de afdruk actueel
+    const titel = document.title;
+    const open = [...document.querySelectorAll('details')].filter(d => !d.open);
+    open.forEach(d => { d.open = true; });
+    document.title = 'FIRE-berekening ' + new Date().toISOString().slice(0, 10);
+    const terug = () => { document.title = titel; open.forEach(d => { d.open = false; }); window.removeEventListener('afterprint', terug); };
+    window.addEventListener('afterprint', terug);
+    window.print();
   });
 
   const kiezer = document.getElementById('bestand');

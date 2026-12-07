@@ -12,7 +12,7 @@
 <h1>Tests rekenkern</h1>
 <p id="samenvatting"></p>
 <ol id="lijst"></ol>
-<script src="fire.js?v=5"></script>
+<script src="fire.js?v=7"></script>
 <script>
   const F = window.FIRE;
   const lijst = document.getElementById('lijst');
@@ -87,6 +87,8 @@
 
   test('IKB: saldo + jaren × uren per jaar', () =>
     bijna(F.spaarUren({ ...basis, leeftijd: 48, ikbSaldo: 300, ikbPerJaar: 94 }, 55), 300 + 7 * 94, 1e-9));
+  test('IKB: compensatie-uren tellen elk jaar mee', () =>
+    bijna(F.spaarUren({ ...basis, leeftijd: 48, ikbSaldo: 0, ikbPerJaar: 94, ikbExtra: 32 }, 55), 7 * 126, 1e-9));
   test('IKB: maximaal 3.600 uur bij 36 uur, 2.400 bij 24 uur', () =>
     bijna(F.spaarUren({ ...basis, ikbSaldo: 5000, urenPerWeek: 36 }, 55), 3600, 1e-9) === true &&
     bijna(F.spaarUren({ ...basis, ikbSaldo: 5000, urenPerWeek: 24 }, 55), 2400, 1e-9));
