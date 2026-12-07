@@ -336,6 +336,7 @@
       </section>`;
 
     tekenGrafiek(u);
+    tekenLevenslijn(u);
 
     // Vaste balk op smalle schermen, zodat je bij het schuiven de uitkomst blijft zien.
     const balk = document.getElementById('balk');
@@ -347,7 +348,7 @@
 
   // Alleen in de PDF: titel, datum en al je uitgangspunten, zodat het verslag op zichzelf staat.
   function afdrukKop() {
-    const groepen = [...document.querySelectorAll('#invoer section.card')].filter(s => !s.hidden && s.querySelector('.field'));
+    const groepen = [...document.querySelectorAll('#invoer section.groep')].filter(s => !s.hidden && s.querySelector('.field'));
     const rijen = groepen.map(s => {
       const velden = [...s.querySelectorAll('.field')].filter(el => !el.hidden && VELDEN[el.dataset.key]);
       return `<tr class="groep"><th colspan="2">${esc(s.querySelector('h2').textContent)}</th></tr>` + velden.map(el => {
@@ -398,6 +399,41 @@
       rijen += `<tr${r === basis ? ' class="hl"' : ''}><td>${r}%</td><td>${geld(n)}</td><td>${Number.isFinite(m) ? geld(m) : '–'}</td><td>${s == null ? `na ${F.MAX_LEEFTIJD}` : s}</td></tr>`;
     }
     return `<div class="scroll"><table><thead><tr><th>Rendement</th><th>Nodig op ${c.stopleeftijd}</th><th>Inleg nodig /mnd</th><th>Vroegst stoppen</th></tr></thead><tbody>${rijen}</tbody></table></div>`;
+  }
+
+  // ---------- Levenslijn ----------
+  // De fases van nu tot de eindleeftijd op schaal, in jouw leeftijd. Kleuren zoals de invoergroepen.
+  function tekenLevenslijn(u) {
+    const box = document.getElementById('levenslijn');
+    if (!box) return;
+    const een = x => Math.round(x * 10) / 10;
+    const start = c.leeftijd, eind = u.horizon, stop = c.stopleeftijd;
+    const verlofEind = Math.max(stop, ...u.verlof.map(x => x.uitDienst));
+    const aowStart = Math.min(eind, Math.max(verlofEind, u.eersteInkomen));
+    const fases = [
+      { naam: 'werken', kleur: 'var(--werk)', van: start, tot: stop },
+      { naam: 'verlof', kleur: 'var(--verlof)', van: stop, tot: verlofEind },
+      { naam: 'vermogen', kleur: 'var(--overbrugging)', van: verlofEind, tot: aowStart },
+      { naam: 'AOW en pensioen', kleur: 'var(--aow)', van: aowStart, tot: eind }
+    ].filter(f => f.tot - f.van > 0.05);
+    const pos = x => ((x - start) / Math.max(1, eind - start)) * 100;
+    // Een fasenaam staat alleen boven zijn stuk als hij daar past (ruwe schatting: 7,5 px per teken).
+    const breed = box.clientWidth || 320;
+    const namen = fases.filter(f => (pos(f.tot) - pos(f.van)) / 100 * breed >= f.naam.length * 7.5 + 6)
+      .map(f => `<span class="ll-naam" style="left:${pos(f.van)}%">${f.naam}</span>`).join('');
+    // Leeftijden op de grenzen; een label dat te dicht bij het vorige staat valt weg (de laatste blijft altijd).
+    const grenzen = [start, ...fases.map(f => f.tot)];
+    const labels = [];
+    grenzen.forEach((g, i) => {
+      const laatste = i === grenzen.length - 1;
+      while (laatste && labels.length > 1 && pos(g) - pos(labels[labels.length - 1]) < 8) labels.pop();
+      if (laatste || !labels.length || pos(g) - pos(labels[labels.length - 1]) >= 8) labels.push(g);
+    });
+    box.setAttribute('aria-label', 'Levenslijn: ' + fases.map(f => `${f.naam} van ${getal.format(een(f.van))} tot ${getal.format(een(f.tot))}`).join(', ') + '.');
+    box.innerHTML =
+      `<div class="ll-namen">${namen}</div>` +
+      `<div class="ll-balk">${fases.map(f => `<span class="ll-fase" style="flex-grow:${f.tot - f.van};background:${f.kleur}"></span>`).join('')}</div>` +
+      `<div class="ll-leeftijden">${labels.map(g => `<span class="ll-leeftijd" style="left:${pos(g)}%">${getal.format(een(g))}</span>`).join('')}</div>`;
   }
 
   // ---------- Grafiek ----------

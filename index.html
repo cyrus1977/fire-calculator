@@ -5,52 +5,54 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>FIRE-calculator</title>
   <meta name="description" content="Reken uit hoeveel vermogen je nodig hebt om eerder te stoppen met werken, met AOW, pensioen en box 3.">
-  <meta name="theme-color" content="#f4f6f8" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0e1622" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#eef1ec" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121a16" media="(prefers-color-scheme: dark)">
   <link rel="preload" href="fonts/atkinson-next-latin.woff2" as="font" type="font/woff2" crossorigin>
   <!-- ?v=… bij elke wijziging ophogen, zodat browsers geen oude en nieuwe bestanden door elkaar gebruiken. -->
-  <link rel="stylesheet" href="styles.css?v=7">
+  <link rel="stylesheet" href="styles.css?v=11">
 </head>
 <body>
   <header class="top">
-    <p class="kicker">Financieel onafhankelijk, eerder stoppen</p>
     <h1>FIRE-calculator</h1>
     <p class="lead">Hoeveel geld heb je nodig om te stoppen met werken? Schuif met de waarden en zie direct wat het doet. Alle bedragen zijn in euro's van nu.</p>
   </header>
 
   <div class="layout">
     <form id="invoer" class="inputs" autocomplete="off" novalidate>
-      <p class="card intro" id="voorbeeld">De bedragen hieronder zijn voorbeelden. Vul je eigen <strong>netto</strong> bedragen in, in euro's van nu. De AOW-leeftijd na 1961 is een schatting en nog niet definitief.</p>
-      <section class="card">
-        <h2>Jij</h2>
+      <div class="levenslijn" id="levenslijn" role="img" aria-label="Levenslijn"></div>
+      <p class="intro" id="voorbeeld">De bedragen zijn voorbeelden. Vul je eigen <strong>netto</strong> bedragen in, in euro's van nu.</p>
+
+      <section class="groep" data-fase="werk">
+        <h2>Tot je stopt</h2>
         <div class="field" data-key="geboortejaar"></div>
         <div class="field" data-key="geboortemaand"></div>
         <p class="help leeftijd-info" id="leeftijd-1"></p>
         <div class="field" data-key="stopleeftijd"></div>
-        <div class="field" data-key="eindleeftijd"></div>
-        <div class="field" data-key="partner"></div>
-      </section>
-      <section class="card">
-        <h2>Geld van het huishouden</h2>
         <div class="field" data-key="vermogen"></div>
         <div class="field" data-key="inleg"></div>
-        <div class="field" data-key="uitgaven"></div>
+        <div class="field" data-key="partner"></div>
       </section>
-      <section class="card">
-        <h2>Jouw AOW en pensioen</h2>
-        <div class="field" data-key="aow"></div>
-        <div class="field" data-key="aowLeeftijd"></div>
-        <div class="field" data-key="pensioen"></div>
-        <div class="field" data-key="pensioenLeeftijd"></div>
-      </section>
-      <section class="card">
-        <h2>Jouw IKB-spaarverlof (Rijk)</h2>
+      <section class="groep" data-fase="verlof">
+        <h2>Spaarverlof</h2>
+        <p class="help">Na het stoppen loopt je salaris nog door zolang je IKB-spaarverlof duurt.</p>
         <div class="field" data-key="ikbSaldo"></div>
         <div class="field" data-key="ikbPerJaar"></div>
         <div class="field" data-key="ikbExtra"></div>
         <div class="field" data-key="urenPerWeek"></div>
       </section>
-      <section class="card" id="partner-kaart" hidden>
+      <section class="groep" data-fase="overbrugging">
+        <h2>Leven van je vermogen</h2>
+        <div class="field" data-key="uitgaven"></div>
+        <div class="field" data-key="eindleeftijd"></div>
+      </section>
+      <section class="groep" data-fase="aow">
+        <h2>AOW en pensioen</h2>
+        <div class="field" data-key="aow"></div>
+        <div class="field" data-key="aowLeeftijd"></div>
+        <div class="field" data-key="pensioen"></div>
+        <div class="field" data-key="pensioenLeeftijd"></div>
+      </section>
+      <section class="groep" data-fase="partner" id="partner-kaart" hidden>
         <h2>Je partner</h2>
         <div class="field" data-key="geboortejaar2"></div>
         <div class="field" data-key="geboortemaand2"></div>
@@ -59,13 +61,13 @@
         <div class="field" data-key="aowLeeftijd2"></div>
         <div class="field" data-key="pensioen2"></div>
         <div class="field" data-key="pensioenLeeftijd2"></div>
-        <h3>IKB-spaarverlof</h3>
+        <h3>Spaarverlof van je partner</h3>
         <div class="field" data-key="ikbSaldo2"></div>
         <div class="field" data-key="ikbPerJaar2"></div>
         <div class="field" data-key="ikbExtra2"></div>
         <div class="field" data-key="urenPerWeek2"></div>
       </section>
-      <section class="card">
+      <section class="groep" data-fase="aannames">
         <h2>Rendement en belasting</h2>
         <div class="field" data-key="rendement"></div>
         <div class="field" data-key="inflatie"></div>
@@ -74,9 +76,9 @@
         <div class="field" data-key="vrijstelling"></div>
         <div class="field" data-key="opnamePct"></div>
       </section>
-      <section class="card bestand">
+      <section class="groep bestand">
         <h2>Bewaren en delen</h2>
-        <p class="help">Je invoer blijft in deze browser bewaard. Sla hem ook op als bestand, dan kun je hem later of op een ander apparaat weer inlezen.</p>
+        <p class="help">Je invoer blijft in deze browser bewaard. Sla hem ook op als bestand om later of op een ander apparaat verder te gaan.</p>
         <div class="knoppen">
           <button type="button" id="opslaan" class="knop">Opslaan als bestand</button>
           <button type="button" id="inlezen" class="knop">Bestand inlezen</button>
@@ -84,8 +86,8 @@
           <input type="file" id="bestand" hidden>
         </div>
         <p id="bestand-melding" class="help" role="status"></p>
+        <button type="button" id="reset" class="link-button">Terug naar de voorbeeldbedragen</button>
       </section>
-      <button type="button" id="reset" class="link-button">Terug naar de standaardwaarden</button>
     </form>
 
     <main id="uitkomst" class="results" aria-live="polite"></main>
@@ -97,7 +99,7 @@
     <p>Je gegevens blijven in je eigen browser. Dit is een rekenmodel om mee te spelen, geen financieel advies.</p>
   </footer>
 
-  <script src="fire.js?v=7"></script>
-  <script src="app.js?v=7"></script>
+  <script src="fire.js?v=11"></script>
+  <script src="app.js?v=11"></script>
 </body>
 </html>

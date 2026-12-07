@@ -6,20 +6,25 @@
   src: url(fonts/atkinson-next-latin-ext.woff2) format('woff2');
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 
-/* Zelfde huisstijl als de medicatie-app: koel papierwit, diepblauw, groen/oranje alleen voor de status. */
+/* Huisstijl "levensplan": koel papier, kasboek-serif voor bedragen en leeftijden.
+   Vier fasekleuren, die op de levenslijn en bij de invoergroepen hetzelfde betekenen:
+   werken (dennengroen), spaarverlof (oker), leven van je vermogen (leisteen), AOW en pensioen (pruim). */
 :root {
-  --bg: #f4f6f8; --card: #ffffff; --text: #14233a; --muted: #5b6878; --line: #dde2e7;
-  --accent: #1b4d99; --accent-soft: #e8eef8; --series-b: #7a8796;
-  --good: #23784a; --good-soft: #e6f3ec; --warn: #a65a0b; --warn-soft: #fbf0e3; --field: #eceff2;
-  --radius: 12px;
+  --bg: #eef1ec; --card: #fbfcfa; --sheet: #fbfcfa; --text: #1d2b25; --muted: #5d6b64; --line: #d9dfd8;
+  --accent: #2f6b55; --accent-soft: #e3ece6; --series-b: #7d8a83;
+  --werk: #2f6b55; --verlof: #a8701a; --overbrugging: #45679a; --aow: #7b4f7c;
+  --good: #2c7a4b; --good-soft: #e3f0e7; --warn: #a3560c; --warn-soft: #f8ecdd; --field: #e7ebe5;
+  --radius: 10px;
   --font: 'Atkinson Hyperlegible Next', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --serif: Charter, 'Bitstream Charter', 'Iowan Old Style', Georgia, serif;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0e1622; --card: #16212f; --text: #e6ecf3; --muted: #93a1b2; --line: #243244;
-    --accent: #8fb2ea; --accent-soft: #1c2c45; --series-b: #8d99a8;
-    --good: #5cc38a; --good-soft: #15291f; --warn: #f0b35c; --warn-soft: #2e2213; --field: #1b2737;
+    --bg: #121a16; --card: #19231e; --sheet: #19231e; --text: #e4ebe6; --muted: #98a69e; --line: #2a3730;
+    --accent: #7cc0a2; --accent-soft: #1f3129; --series-b: #8e9b94;
+    --werk: #6fb595; --verlof: #dba54f; --overbrugging: #8eaedd; --aow: #c497c3;
+    --good: #6cc792; --good-soft: #17291f; --warn: #eaa75a; --warn-soft: #2d2215; --field: #223029;
     color-scheme: dark;
   }
 }
@@ -28,48 +33,76 @@
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 var(--font); }
 
-.top, .layout, .foot { max-width: 1120px; margin: 0 auto; padding: 0 16px; }
-.top { padding-top: calc(env(safe-area-inset-top) + 24px); }
-.kicker { font-size: 14px; color: var(--muted); margin: 0; font-weight: 500; }
-h1 { font-size: 32px; line-height: 1.15; margin: 2px 0 8px; letter-spacing: -0.02em; }
-.lead { color: var(--muted); margin: 0 0 20px; max-width: 60ch; }
+.top, .layout, .foot { max-width: 1160px; margin: 0 auto; padding: 0 16px; }
+.top { padding-top: calc(env(safe-area-inset-top) + 28px); }
+h1 { font: 700 40px/1.05 var(--serif); margin: 0 0 8px; letter-spacing: -0.01em; }
+.lead { color: var(--muted); margin: 0 0 24px; max-width: 58ch; }
 h2 { font-size: 15px; font-weight: 700; margin: 0 0 12px; }
 .foot { font-size: 13px; color: var(--muted); padding-bottom: 32px; }
 
-.layout { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 20px; align-items: start; }
+.layout { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 24px; align-items: start; }
 @media (max-width: 860px) { .layout { grid-template-columns: minmax(0, 1fr); } }
-.inputs { display: grid; gap: 12px; }
-@media (min-width: 861px) {
-  .inputs { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; padding-right: 4px; }
-}
 .results { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
-
 .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
 
-/* Invoer */
-.field + .field { margin-top: 14px; }
-.field-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.field label { font-size: 14px; }
-.num-wrap { display: inline-flex; align-items: center; gap: 4px; background: var(--field); border-radius: 8px; padding: 0 8px; }
-.num { width: 92px; border: 0; background: transparent; color: var(--text); font: inherit; font-weight: 700; text-align: right; padding: 6px 0; }
+/* Invoer: één vel, gegroepeerd naar levensfase. */
+.inputs { background: var(--sheet); border: 1px solid var(--line); border-radius: 14px; padding: 0 20px 16px; }
+@media (min-width: 861px) {
+  .inputs { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; overscroll-behavior: contain; }
+}
+.groep { --fase: var(--text); padding: 20px 0 22px; border-top: 1px solid var(--line); }
+.groep[data-fase="werk"] { --fase: var(--werk); }
+.groep[data-fase="verlof"] { --fase: var(--verlof); }
+.groep[data-fase="overbrugging"] { --fase: var(--overbrugging); }
+.groep[data-fase="aow"] { --fase: var(--aow); }
+.groep[data-fase="partner"], .groep[data-fase="aannames"], .groep.bestand { --fase: var(--muted); }
+.groep h2 { font: 700 20px/1.2 var(--serif); margin: 0 0 6px; display: flex; align-items: center; gap: 10px; }
+.groep h2::before { content: ""; width: 14px; height: 14px; border-radius: 50%; background: var(--fase); flex: none; }
+.groep > .help { margin: 0 0 8px; }
+.groep h3 { font: 700 16px/1.2 var(--serif); margin: 22px 0 0; }
+
+.field { padding-top: 14px; }
+.field-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.field label { font-size: 15px; line-height: 1.3; padding-bottom: 4px; }
+.num-wrap { display: inline-flex; align-items: baseline; gap: 4px; border-bottom: 1.5px solid var(--line); padding: 0 0 2px; flex: none; }
+.num-wrap:focus-within { border-bottom-color: var(--fase); }
+.num { width: 104px; border: 0; background: transparent; color: var(--text); font: 600 21px/1.2 var(--serif);
+  font-variant-numeric: tabular-nums lining-nums; text-align: right; padding: 0; }
 .num:focus { outline: none; }
-.num-wrap:focus-within { box-shadow: 0 0 0 2px var(--accent); }
 .unit { color: var(--muted); font-size: 14px; }
-input[type=range] { width: 100%; margin: 8px 0 0; accent-color: var(--accent); }
-.help { font-size: 13px; color: var(--muted); margin: 4px 0 0; }
-.link-button { background: none; border: 0; color: var(--accent); font: inherit; font-size: 14px; cursor: pointer; padding: 4px 0; text-align: left; }
-.link-button:hover { text-decoration: underline; }
-.knoppen { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-.knop { font: inherit; font-size: 14px; font-weight: 700; color: var(--accent); background: var(--accent-soft); border: 0; border-radius: 8px; padding: 8px 12px; cursor: pointer; }
-.knop:hover { filter: brightness(0.96); }
+input[type=range] { width: 100%; margin: 10px 0 0; accent-color: var(--fase); height: 18px; }
+input[type=range]:focus-visible { outline: 2px solid var(--fase); outline-offset: 3px; border-radius: 4px; }
+.help { font-size: 14px; color: var(--muted); margin: 4px 0 0; }
+.intro { margin: 0 0 18px; font-size: 14px; color: var(--muted); }
+.intro strong { color: var(--text); }
+.link-button { background: none; border: 0; color: var(--muted); font: inherit; font-size: 14px; cursor: pointer; padding: 12px 0 0; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
+.link-button:hover { color: var(--text); }
+.knoppen { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.knop { font: inherit; font-size: 14px; font-weight: 700; color: var(--text); background: transparent; border: 1.5px solid var(--line); border-radius: 999px; padding: 7px 14px; cursor: pointer; }
+.knop:hover { border-color: var(--text); }
+.knop:focus-visible, .link-button:focus-visible, .info:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 #bestand-melding:empty { display: none; }
 #bestand-melding.fout { color: var(--warn); }
 .verlof { margin: 12px 0 0; font-size: 15px; }
 
+/* Levenslijn: de fases van nu tot de eindleeftijd, op schaal. Blijft bovenaan staan terwijl je schuift. */
+.levenslijn { position: sticky; top: 0; z-index: 5; background: var(--sheet); margin: 0 -20px 4px; padding: 18px 20px 14px; border-bottom: 1px solid var(--line); }
+@media (max-width: 860px) { .levenslijn { position: static; } }
+.ll-balk { display: flex; height: 18px; gap: 3px; }
+.ll-fase { border-radius: 4px; min-width: 4px; transition: flex-grow .25s ease; }
+.ll-namen, .ll-leeftijden { position: relative; }
+.ll-namen { height: 18px; margin-bottom: 5px; }
+.ll-leeftijden { height: 26px; }
+.ll-naam { position: absolute; bottom: 0; font-size: 13px; color: var(--muted); white-space: nowrap; }
+.ll-leeftijd { position: absolute; top: 6px; font: 700 19px/1 var(--serif); font-variant-numeric: tabular-nums lining-nums; transform: translateX(-50%); white-space: nowrap; }
+.ll-leeftijd:first-child { transform: none; }
+.ll-leeftijd:last-child { transform: translateX(-100%); }
+@media (prefers-reduced-motion: reduce) { .ll-fase { transition: none; } }
+
 /* Uitkomst */
 .hero { padding: 20px; }
 .hero-label { margin: 0; color: var(--muted); }
-.hero-num { margin: 2px 0 4px; font-size: 44px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.hero-num { margin: 2px 0 6px; font: 700 52px/1.05 var(--serif); letter-spacing: -0.015em; font-variant-numeric: tabular-nums lining-nums; }
 .hero-sub { margin: 0 0 12px; }
 .status { margin: 8px 0 0; padding: 8px 12px; border-radius: 8px; display: flex; gap: 8px; align-items: baseline; }
 .status span { font-weight: 800; }
@@ -79,14 +112,14 @@ input[type=range] { width: 100%; margin: 8px 0 0; accent-color: var(--accent); }
 .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 @media (max-width: 620px) { .tiles { grid-template-columns: 1fr; } }
 .tile-label { margin: 0; font-size: 14px; color: var(--muted); }
-.tile-num { margin: 4px 0 2px; font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.tile-num { margin: 4px 0 2px; font: 700 26px/1.15 var(--serif); font-variant-numeric: tabular-nums lining-nums; }
 .tile-num small { font-size: 14px; font-weight: 500; color: var(--muted); }
 .tile-sub { margin: 0; font-size: 13px; color: var(--muted); }
 
 .split { display: flex; gap: 2px; height: 14px; margin-bottom: 12px; }
 .seg { border-radius: 4px; min-width: 2px; }
-.seg-a, .sw-a { background: var(--accent); }
-.seg-b, .sw-b { background: var(--series-b); }
+.seg-a, .sw-a { background: var(--overbrugging); }
+.seg-b, .sw-b { background: var(--aow); }
 .sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 8px; }
 .list { margin: 0; }
 .list div { display: flex; justify-content: space-between; gap: 16px; padding: 6px 0; border-top: 1px solid var(--line); }
@@ -144,15 +177,13 @@ td.warn { color: var(--warn); }
 }
 
 /* Keuzelijst, vinkje en tussenkop in de invoer */
-.inputs h3 { font-size: 14px; margin: 18px 0 0; color: var(--muted); }
 .field[hidden] { display: none; }
-.keuze { font: inherit; font-weight: 700; color: var(--text); background: var(--field); border: 0; border-radius: 8px; padding: 6px 8px; min-width: 140px; }
-.vink { display: flex; align-items: center; gap: 10px; font-size: 15px; cursor: pointer; }
-.vink input { width: 22px; height: 22px; accent-color: var(--accent); margin: 0; }
-.leeftijd-info { margin: 6px 0 14px; }
+.keuze { font: 600 18px/1.2 var(--serif); color: var(--text); background: transparent; border: 0; border-bottom: 1.5px solid var(--line); border-radius: 0; padding: 0 2px 2px; min-width: 130px; text-align: right; }
+.keuze:focus-visible { outline: none; border-bottom-color: var(--fase); }
+.vink { display: flex; align-items: center; gap: 10px; font-size: 15px; cursor: pointer; padding-top: 6px; }
+.vink input { width: 22px; height: 22px; accent-color: var(--fase); margin: 0; }
+.leeftijd-info { margin: 6px 0 0; }
 
-.intro { margin: 0; font-size: 14px; color: var(--muted); background: var(--accent-soft); border-color: transparent; }
-.intro strong { color: var(--text); }
 
 /* PDF / afdrukken */
 @media screen { .alleen-print { display: none; } }
@@ -183,9 +214,19 @@ td.warn { color: var(--warn); }
 .label-wrap { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
 .info { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--muted); background: transparent; color: var(--muted);
   font: 700 12px/1 Georgia, serif; font-style: italic; padding: 0; cursor: help; display: inline-grid; place-items: center; }
-.info:hover, .info:focus-visible, .label-wrap.open .info { border-color: var(--accent); color: var(--accent); outline: none; }
+.info:hover, .label-wrap.open .info { border-color: var(--text); color: var(--text); }
 .uitleg { display: none; position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 10;
   background: var(--text); color: var(--bg); font-size: 13px; line-height: 1.4; padding: 8px 10px; border-radius: 8px;
   box-shadow: 0 6px 18px rgba(0,0,0,.18); }
 @media (hover: hover) { .label-wrap:hover .uitleg { display: block; } }
 .label-wrap:focus-within .uitleg, .label-wrap.open .uitleg { display: block; }
+
+/* Koppen in de uitkomst in dezelfde serif als de invoergroepen */
+.results .card h2 { font: 700 19px/1.2 var(--serif); }
+
+/* Bedragen en leeftijden overal in de serif: rustige, ongestreepte cijfers die in kolommen netjes onder elkaar staan. */
+td, .list dd, .hero-sub strong, .tick, .mark-t, .balk span, .tip, .tile-sub, .uitgangspunten td:last-child {
+  font-family: var(--serif); font-variant-numeric: tabular-nums lining-nums;
+}
+.tick, .mark-t { font-family: var(--serif); }
+.uitgangspunten td:first-child, td.good, td.warn { font-family: var(--font); }
