@@ -325,8 +325,7 @@ td.good, td.warn { font-family: var(--font); }
 .vink-head { justify-content: flex-start; }
 .vink-head .label-wrap { align-items: flex-start; }
 .vink-head .info { margin-top: 7px; }
-/* Het partnerblok hoort bij het vinkje erboven: geen scheidingslijn ertussen */
-.groep[data-fase="werk"] + #partner-kaart { border-top: 0; padding-top: 4px; }
+
 
 /* ---------- Afwerking ----------
    Rustiger vlakken met een zachte schaduw, schuiven in de kleur van hun fase,

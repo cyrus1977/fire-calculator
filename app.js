@@ -250,11 +250,7 @@
     const info = (id, tekst) => { const el = document.getElementById(id); if (el) el.textContent = tekst; };
     // Met een partner spreekt de invoer van "jullie": wat jullie samen hebben, inleggen en uitgeven.
     const w = (alleen, samen) => p.partner ? samen : alleen;
-    const kop = (fase, tekst) => { const h = document.querySelector(`.groep[data-fase="${fase}"] h2`); if (h) h.textContent = tekst; };
-    kop('werk', w('Tot je stopt', 'Tot jullie stoppen'));
-    kop('verlof', w('Spaarverlof', 'Jouw spaarverlof'));
-    kop('overbrugging', w('Leven van je vermogen', 'Leven van jullie vermogen'));
-    kop('aow', w('AOW en pensioen', 'Jouw AOW en pensioen'));
+    // De koppen (Jij, Partner, Vermogen en inleg, …) kloppen met en zonder partner; alleen enkele labels gaan over "jullie".
     const label = (k, tekst) => { const l = document.querySelector(`.field[data-key="${k}"] label`); if (l) l.textContent = tekst; };
     label('vermogen', w('Huidig vermogen', 'Jullie vermogen nu'));
     label('inleg', w('Inleg per maand tot je stopt', 'Jullie inleg per maand tot jullie stoppen'));
@@ -452,7 +448,7 @@
   function afdrukBijlage(u) {
     const groepen = [...document.querySelectorAll('#invoer section.groep')].filter(s => !s.hidden && s.querySelector('.field'));
     const blokken = groepen.map(s => {
-      const velden = [...s.querySelectorAll('.field')].filter(el => !el.hidden && VELDEN[el.dataset.key]);
+      const velden = [...s.querySelectorAll('.field')].filter(el => !el.closest('[hidden]') && VELDEN[el.dataset.key]);
       const rijen = velden.map(el => {
         const k = el.dataset.key, d = VELDEN[k];
         let w;
